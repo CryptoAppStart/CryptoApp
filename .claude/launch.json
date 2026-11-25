@@ -2,10 +2,10 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "live-chart",
-      "runtimeExecutable": "uv",
-      "runtimeArgs": ["run", "charts/live_dash.py"],
-      "port": 8050
+      "name": "dashboard",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8060", "--bind", "127.0.0.1", "--directory", "web"],
+      "port": 8060
     }
   ]
 }
