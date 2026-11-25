@@ -71,23 +71,31 @@ live_price = html.Div(
             html.Span(style={"width": "8px", "height": "8px", "borderRadius": "50%", "background": "#898781",
                              "display": "inline-block"}, **{"data-f": "dot"}),
             html.Span("Connecting…", **{"data-f": "status"}),
-            html.Span("", style={"marginLeft": "auto"}, **{"data-f": "rate"}),
+            html.Span("", className="lp-rate", style={"marginLeft": "auto"}, **{"data-f": "rate"}),
         ]),
         html.Div(style={"display": "flex", "alignItems": "baseline", "gap": "12px", "flexWrap": "wrap", "margin": "6px 0 10px"}, children=[
-            html.Span(f"{ARGS.symbol} last trade", style={"color": "#52514e"}),
-            html.Span("…", style={"fontSize": "40px", "fontWeight": 500, "fontVariantNumeric": "tabular-nums"}, **{"data-f": "price"}),
-            html.Span("", style={"fontSize": "20px"}, **{"data-f": "arrow"}),
+            html.Span(f"{ARGS.symbol} last trade", className="lp-label", style={"color": "#52514e"}),
+            html.Span("…", className="lp-price", style={"fontSize": "40px", "fontWeight": 500, "fontVariantNumeric": "tabular-nums"},
+                      **{"data-f": "price"}),
+            html.Span("", className="lp-arrow", style={"fontSize": "20px"}, **{"data-f": "arrow"}),
             html.Span("", style={"fontSize": "16px"}, **{"data-f": "chg"}),
             html.Span("24h", style=LBL),
         ]),
-        html.Div(style={"display": "flex", "gap": "10px", "flexWrap": "wrap"}, children=[
+        html.Div(className="lp-stats", style={"display": "flex", "gap": "10px", "flexWrap": "wrap"}, children=[
             stat("Mark price", "mark"), stat("Best bid", "bid"), stat("Best ask", "ask"), stat("Funding (8h)", "fr"),
         ]),
     ],
 )
 
-app = Dash(__name__, title=f"{ARGS.symbol} live")
+app = Dash(__name__, title=f"{ARGS.symbol} live", meta_tags=[
+    {"name": "viewport", "content": "width=device-width, initial-scale=1, viewport-fit=cover"},
+    {"name": "theme-color", "content": "#ffffff"},
+    {"name": "mobile-web-app-capable", "content": "yes"},          # "Add to Home Screen" opens full-screen
+    {"name": "apple-mobile-web-app-capable", "content": "yes"},
+    {"name": "apple-mobile-web-app-title", "content": f"{ARGS.symbol} live"},
+])
 app.layout = html.Div(
+    className="page",
     style={"fontFamily": "system-ui, sans-serif", "maxWidth": "1200px", "margin": "0 auto", "padding": "12px 16px"},
     children=[
         live_price,
@@ -95,9 +103,11 @@ app.layout = html.Div(
         html.Div(id="live-candle-cfg", style={"display": "none"},
                  **{"data-symbol": ARGS.symbol, "data-ws": WS_URL, "data-res": ARGS.resolution}),
         html.Div(id="header", style={"display": "flex", "gap": "24px", "alignItems": "baseline", "flexWrap": "wrap"}),
-        html.Div("Waiting for live candle…", style={"fontSize": "13px", "margin": "4px 0 0", "fontVariantNumeric": "tabular-nums"},
-                 **{"data-f": "candle"}),
-        dcc.Graph(id="chart", style={"height": "75vh"}, config={"displaylogo": False}),
+        html.Div("Waiting for live candle…", className="candle-line",
+                 style={"fontSize": "13px", "margin": "4px 0 0", "fontVariantNumeric": "tabular-nums"}, **{"data-f": "candle"}),
+        # Height comes from assets/style.css (75vh on desktop, 62vh on phones).
+        dcc.Graph(id="chart", config={"displaylogo": False, "responsive": True, "scrollZoom": False,
+                                      "modeBarButtonsToRemove": ["select2d", "lasso2d", "autoScale2d"]}),
         html.Div(id="status", style={"fontSize": "12px", "color": "#898781"}),
         dcc.Interval(id="tick", interval=int(ARGS.refresh * 1000)),
     ],
@@ -124,8 +134,8 @@ def update(_):
     fig.add_hline(y=cl[-1], line_dash="dot", line_width=1, line_color=colors[-1], row=1, col=1,
                   annotation_text=f"{cl[-1]:,.1f}", annotation_position="right")
     fig.update_layout(template="plotly_white", showlegend=False, xaxis_rangeslider_visible=False,
-                      hovermode="x unified", margin=dict(l=50, r=70, t=10, b=30),
-                      uirevision="keep")  # keeps the user's zoom/pan between refreshes
+                      hovermode="x unified", margin=dict(l=44, r=58, t=10, b=30), dragmode="pan",
+                      font=dict(size=11), uirevision="keep")  # keeps the user's zoom/pan between refreshes
     fig.update_yaxes(title_text="Price (USD)", row=1, col=1)
     fig.update_yaxes(title_text="Vol", row=2, col=1)
 

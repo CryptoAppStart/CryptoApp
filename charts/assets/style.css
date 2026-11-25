@@ -1,0 +1,22 @@
+/* Loaded automatically by Dash. Desktop styles are inline in live_dash.py; this file adapts the layout for phones. */
+html, body { margin: 0; background: #ffffff; -webkit-text-size-adjust: 100%; }
+#chart { height: 75vh; min-height: 420px; }
+
+@media (max-width: 640px) {
+  .page { padding: 8px 10px !important; }
+  #live-price { padding: 10px 12px !important; margin: 0 0 10px !important; }
+  .lp-price { font-size: 34px !important; }
+  .lp-arrow { font-size: 18px !important; }
+  .lp-label { width: 100%; font-size: 13px; }
+  .lp-stats { display: grid !important; grid-template-columns: 1fr 1fr; gap: 8px !important; }
+  .lp-stats > div { min-width: 0 !important; padding: 8px 10px !important; }
+  .lp-rate { display: none; }
+  #header { gap: 6px 14px !important; }
+  #header h2 { font-size: 16px !important; width: 100%; }
+  #header > span:nth-of-type(1) { font-size: 22px !important; }
+  #header > span:nth-of-type(2) { font-size: 15px !important; }
+  #header > span:nth-of-type(3) { font-size: 13px; }
+  .candle-line { font-size: 12px !important; }
+  #chart { height: 62vh; min-height: 340px; }
+  #status { font-size: 11px !important; }
+}

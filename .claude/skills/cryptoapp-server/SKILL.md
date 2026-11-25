@@ -40,6 +40,14 @@ journalctl -u <name> -n 100 --no-pager   # logs
 
 Quote the remote command in double quotes from PowerShell. For multi-line remote scripts, write them to a local file and pipe them in: `Get-Content x.sh | ssh cryptoapp "bash -s"` (PowerShell) or `ssh cryptoapp 'bash -s' < x.sh` (Bash).
 
+## Deployed app: live BTC chart
+
+- **What it is:** `web/`, a static page (TradingView Lightweight Charts) that pulls data in the browser from Delta's public REST and WebSocket APIs.
+- **On the server:** `~/cryptoapp/web`, served by systemd unit `cryptoapp-chart` (`python3 -m http.server`, bound to `127.0.0.1:8050`). It restarts on crash and reboot.
+- **Access:** private, through Tailscale only, with no public port. The server is node `cryptoapp` (`100.96.242.62`) in the CryptoApp tailnet (`tailf6ef97.ts.net`). `tailscale serve` publishes it as `https://cryptoapp.tailf6ef97.ts.net`. Viewers must be in that tailnet, or have the node shared with them, and have Tailscale running.
+- **Redeploy after changing `web/`:** run `./deploy/deploy.ps1` from the repo root. It uploads `web/` and `deploy/`, reinstalls the unit and restarts it.
+- **Check:** `ssh cryptoapp "systemctl status cryptoapp-chart --no-pager; tailscale serve status"`, and logs with `journalctl -u cryptoapp-chart -n 50 --no-pager`.
+
 ## Rules
 - **Ask the user before anything destructive or outward-facing**: deleting data, `rm -rf`, stopping or disabling services, rebooting, opening firewall ports, changing SSH config or `authorized_keys`. Reading state, installing packages and copying new files is fine for the task at hand.
 - Never commit or print private keys. Never copy keys onto the server, other than appending a public key to `authorized_keys` when the user asks.
