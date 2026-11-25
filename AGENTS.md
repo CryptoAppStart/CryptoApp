@@ -9,6 +9,8 @@ These are team conventions. Follow them exactly.
 - **Never force-push, rebase or reset `main`.** To undo something on `main`, use `git revert`.
 
 ## Going live (the only way changes reach the server)
+**Only the user starts a go-live.** Never suggest, offer or ask about going live yourself: no "Shall I take this live?" or "Ready to deploy?" questions, no go-live buttons or options, and no adding it as a next step. When a change is done, report that it's committed on the branch and stop. Start going live only when the user explicitly asks in their own words (for example "go live", "deploy it", "make it live").
+
 The server deploys **only GitHub `main`**. To go live, follow the procedure in
 [`.claude/skills/go-live/SKILL.md`](.claude/skills/go-live/SKILL.md) step by step:
 sync the branch → show what will ship → fast-forward `main` → push `main` → `./deploy/deploy.ps1` → verify.

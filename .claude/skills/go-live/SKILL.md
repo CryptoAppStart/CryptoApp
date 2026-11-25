@@ -1,7 +1,9 @@
 ---
 name: go-live
-description: Take the changes on a personal branch (Kapil, Shubham, Sonu, ...) live on the CryptoApp server. It merges the branch into main, pushes main to GitHub and runs ./deploy/deploy.ps1, then verifies the live dashboard. Use when the user says "go live", "deploy my branch", "ship my changes", "make it live" or "push to the server".
+description: Take the changes on a personal branch (Kapil, Shubham, Sonu, ...) live on the CryptoApp server. It merges the branch into main, pushes main to GitHub and runs ./deploy/deploy.ps1, then verifies the live dashboard. Use ONLY when the user themselves asks to go live ("go live", "deploy my branch", "ship my changes", "make it live", "push to the server"). Never suggest, offer or prompt going live yourself.
 ---
+
+> **User-initiated only.** Run this skill only when the user explicitly asks. After finishing any other change, never ask "go live?" or offer it as a next step. Just report that the change is committed on the branch.
 
 # Go live: branch → main → server
 
