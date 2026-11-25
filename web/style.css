@@ -13,7 +13,7 @@ body { font: 14px/1.4 Inter, system-ui, -apple-system, Segoe UI, sans-serif; -we
 i { font-style: normal; }
 a { color: var(--muted); }
 
-.app { max-width: 1240px; margin: 0 auto; padding: max(16px, env(safe-area-inset-top)) 20px 20px; display: flex; flex-direction: column; gap: 14px; min-height: 100dvh; }
+.app { max-width: 2200px; margin: 0 auto; padding: max(16px, env(safe-area-inset-top)) 20px 20px; display: flex; flex-direction: column; gap: 14px; min-height: 100dvh; }
 
 .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .sym { display: flex; align-items: center; gap: 12px; }

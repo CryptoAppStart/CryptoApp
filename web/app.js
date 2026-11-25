@@ -46,6 +46,15 @@
   }
   matchMedia("(prefers-color-scheme: light)").addEventListener("change", applyTheme);
 
+  // Keep the candles filling the chart width. Lightweight Charts keeps bar spacing on resize, which would
+  // leave empty space when the window grows, so refit on every size change until the user pans or zooms
+  // themselves. A double-click (or a timeframe switch) returns to the auto-fit view.
+  let userMoved = false;
+  const fit = () => chart.timeScale().fitContent();
+  ["wheel", "pointerdown", "touchstart"].forEach((ev) => $("chart").addEventListener(ev, () => { userMoved = true; }, { passive: true }));
+  $("chart").addEventListener("dblclick", () => { userMoved = false; fit(); });
+  new ResizeObserver(() => { if (!userMoved) requestAnimationFrame(fit); }).observe($("chart"));
+
   const withVolColor = (v) => ({ time: v.time, value: v.value, color: (v.up ? css("--up") : css("--dn")) + "55" });
   const toBar = (k) => ({ time: k.time + IST, open: +k.open, high: +k.high, low: +k.low, close: +k.close });
   const toVol = (k) => ({ time: k.time + IST, value: +(k.volume || 0), up: +k.close >= +k.open });
@@ -59,7 +68,8 @@
     const rows = j.result.sort((a, b) => a.time - b.time);
     bars = rows.map(toBar); vols = rows.map(toVol);
     candles.setData(bars); volume.setData(vols.map(withVolColor));
-    if (fit) chart.timeScale().fitContent();
+    if (fit) userMoved = false;
+    if (!userMoved) chart.timeScale().fitContent();
     showLegend(bars[bars.length - 1], vols[vols.length - 1]);
     $("foot").textContent = `Last ${WINDOW[res]}h of ${res} candles (${bars.length}) · live over WebSocket · IST`;
   }
@@ -79,6 +89,7 @@
       const keep = Math.round(WINDOW[res] * 3600 / SEC[res]);
       while (bars.length > keep) { bars.shift(); vols.shift(); }
       candles.setData(bars); volume.setData(vols.map(withVolColor));
+      if (!userMoved) chart.timeScale().fitContent();
     }
     if (!hovering) showLegend(bar, vol);
     formingBar = bar;
