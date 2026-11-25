@@ -21,6 +21,9 @@ sync the branch → show what will ship → fast-forward `main` → push `main` 
 
 An earlier "go ahead", or approval for a different change, doesn't count. Ask fresh both times.
 
+## New laptop
+Follow [`SETUP.md`](SETUP.md) step by step: tools, GitHub, clone, server SSH, Tailscale, then checks.
+
 ## Working locally
 - The dashboard is static (`web/`). Preview it with `python -m http.server 8060 --directory web` and open http://127.0.0.1:8060. Nothing local reaches the server.
 - Data comes only from Delta Exchange's **public** API. Never add API keys or logins. See `.claude/skills/delta-exchange-data/SKILL.md`.
