@@ -7,6 +7,12 @@ description: Take the changes on a personal branch (Kapil, Shubham, Sonu, ...) l
 
 The server deploys **only GitHub `main`** (see the `cryptoapp-server` skill). So going live always means: get the branch onto `main`, push `main`, then deploy. Run the steps in order and **stop at the first problem**; never force anything.
 
+**Two manual approvals are required every time** (team convention; see `AGENTS.md`):
+- **Approval 1** is the push to `main` (step 4).
+- **Approval 2** is the deploy (step 5).
+
+In Claude Code, `.claude/hooks/guard-main.sh` turns both into permission prompts that the user must approve by hand. In other agents (Codex and others), stop and ask the user explicitly at each one. Never treat an earlier "yes" as approval.
+
 ## 1. Check the starting point
 
 ```powershell
@@ -32,24 +38,26 @@ git merge origin/main              # conflicts get resolved here, on the branch,
 git log --oneline origin/main..HEAD     # the commits that will go live
 git diff --stat origin/main..HEAD       # the files they touch
 ```
-Show this to the user and **ask for a yes** before touching `main`. This is the point of no return for shared code.
+Show this to the user, so that the approval prompt in step 4 is an informed decision.
 
-## 4. Merge into main and push
+## 4. Merge into main and push (approval 1 of 2)
 
 ```powershell
 $b = git branch --show-current
 git switch main
 git pull --ff-only origin main
 git merge --ff-only $b                  # fast-forward only: step 2 made this possible
-git push origin main
+git push origin main                    # ← APPROVAL 1: the user approves this push by hand
 ```
+- Run `git push origin main` as its **own** command, so the approval prompt is clearly about the push.
 - If `--ff-only` fails, someone pushed to `main` in the meantime. Run `git switch $b` and repeat from step 2. Don't create a merge commit on `main`, and never force-push.
 
-## 5. Deploy and verify
+## 5. Deploy and verify (approval 2 of 2)
 
 ```powershell
-./deploy/deploy.ps1
+./deploy/deploy.ps1                     # ← APPROVAL 2: the user approves the deploy by hand
 ```
+- If the user declines approval 2, `main` is pushed but not live. Say so, and stop. They can deploy later with `./deploy/deploy.ps1`.
 Expect all of these in the output:
 - `Deployed main: <old> -> <new>`, where `<new>` equals `git rev-parse --short origin/main`;
 - `service: active`;
