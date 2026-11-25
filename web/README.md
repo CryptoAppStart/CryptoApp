@@ -17,7 +17,7 @@ python -m http.server 8060 --directory web
 
 Then open http://127.0.0.1:8060.
 
-Deploy it to the server (systemd `cryptoapp-chart`, served privately on the tailnet by `tailscale serve`):
+Deploy it to the server (systemd `cryptoapp-chart`, served privately on the tailnet by `tailscale serve`). The server deploys **GitHub `main`** with a shallow, sparse git pull, so get your change onto `main` first:
 
 ```powershell
 ./deploy/deploy.ps1

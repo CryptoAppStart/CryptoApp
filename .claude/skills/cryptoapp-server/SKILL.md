@@ -43,9 +43,9 @@ Quote the remote command in double quotes from PowerShell. For multi-line remote
 ## Deployed app: live BTC chart
 
 - **What it is:** `web/`, a static page (TradingView Lightweight Charts) that pulls data in the browser from Delta's public REST and WebSocket APIs.
-- **On the server:** `~/cryptoapp/web`, served by systemd unit `cryptoapp-chart` (`python3 -m http.server`, bound to `127.0.0.1:8050`). It restarts on crash and reboot.
+- **On the server:** `~/cryptoapp` is a **git checkout of `main`**. It's shallow (latest commit only), partial (`--filter=blob:none`) and sparse (only `web/` and `deploy/`), so it never downloads the full repo or its history. It pulls with a **read-only GitHub deploy key** (`~/.ssh/github_deploy_cryptoapp`). `~/cryptoapp/DEPLOYED` records the live commit. Systemd unit `cryptoapp-chart` (`python3 -m http.server`, bound to `127.0.0.1:8050`) serves `web/` and restarts on crash and reboot.
 - **Access:** private, through Tailscale only, with no public port. The server is node `cryptoapp` (`100.96.242.62`) in the CryptoApp tailnet (`tailf6ef97.ts.net`). `tailscale serve` publishes it as `https://cryptoapp.tailf6ef97.ts.net`. Viewers must be in that tailnet, or have the node shared with them, and have Tailscale running.
-- **Redeploy after changing `web/`:** run `./deploy/deploy.ps1` from the repo root. It uploads `web/` and `deploy/`, reinstalls the unit and restarts it.
+- **Deploy:** **only what is on GitHub `main` goes live.** Merge or push the change to `main` first, then run `./deploy/deploy.ps1` (or `ssh cryptoapp "bash ~/cryptoapp/deploy/server-update.sh"`). The server fetches the newest `main` commit, hard-resets to it, reinstalls the unit if it changed, and restarts. Never edit files on the server: the next deploy discards them. To see what's live, run `ssh cryptoapp "cat ~/cryptoapp/DEPLOYED"`.
 - **Check:** `ssh cryptoapp "systemctl status cryptoapp-chart --no-pager; tailscale serve status"`, and logs with `journalctl -u cryptoapp-chart -n 50 --no-pager`.
 
 ## Rules

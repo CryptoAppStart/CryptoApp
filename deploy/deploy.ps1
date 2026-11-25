@@ -1,26 +1,17 @@
-# Deploys the live chart (web/) to the CryptoApp server and (re)starts it. Needs a working `ssh cryptoapp`.
-# Usage (from the repo root):  ./deploy/deploy.ps1
+# Deploys the live chart: the server pulls the latest `main` from GitHub (shallow, sparse) and restarts.
+# What goes live is always what's on GitHub `main`, never local or unpushed edits.
+# So: merge or push your change to `main` first, then run this from the repo root:  ./deploy/deploy.ps1
+# Needs a working `ssh cryptoapp`.
 $ErrorActionPreference = 'Stop'
-Set-Location (Split-Path $PSScriptRoot -Parent)
 
-Write-Host "Packing web/ and deploy/ ..."
-$tgz = Join-Path ([IO.Path]::GetTempPath()) "cryptoapp-deploy.tgz"
-tar -czf $tgz web deploy
-scp -q $tgz cryptoapp:/tmp/cryptoapp-deploy.tgz
-Remove-Item $tgz
+# Warn if local main has commits that aren't on GitHub yet, since they wouldn't be deployed.
+git fetch -q origin main 2>$null
+$ahead = git rev-list --count origin/main..main 2>$null
+if ($ahead -and [int]$ahead -gt 0) { Write-Warning "Local main is $ahead commit(s) ahead of origin/main. Push first, or they won't be deployed." }
 
-Write-Host "Installing on server ..."
-$remote = @'
-set -e
-mkdir -p ~/cryptoapp && rm -rf ~/cryptoapp/web && tar -xzf /tmp/cryptoapp-deploy.tgz -C ~/cryptoapp && rm /tmp/cryptoapp-deploy.tgz
-cd ~/cryptoapp
-sudo cp deploy/cryptoapp-chart.service /etc/systemd/system/
-sudo systemctl daemon-reload
-sudo systemctl enable --now cryptoapp-chart >/dev/null 2>&1
-sudo systemctl restart cryptoapp-chart
-sleep 4
-systemctl is-active cryptoapp-chart
-curl -s -o /dev/null -w "local HTTP %{http_code}\n" http://127.0.0.1:8050/
-command -v tailscale >/dev/null && (tailscale serve status 2>/dev/null | grep -m1 https || echo "tailscale serve: not configured yet") || true
-'@
-$remote -replace "`r", '' | ssh cryptoapp "bash -s"
+# The script lives in the server's checkout; on a brand-new server, bootstrap it from GitHub first.
+$bootstrap = 'test -d ~/cryptoapp/.git || { command -v git >/dev/null || sudo dnf install -y -q git; ' +
+             'git clone -q --depth 1 --filter=blob:none --sparse --branch main git@github.com:YadavKapil/CryptoApp.git /tmp/cryptoapp-bootstrap ' +
+             '&& git -C /tmp/cryptoapp-bootstrap sparse-checkout set deploy && cp /tmp/cryptoapp-bootstrap/deploy/server-update.sh /tmp/ && rm -rf /tmp/cryptoapp-bootstrap ' +
+             '&& bash /tmp/server-update.sh; exit; }; bash ~/cryptoapp/deploy/server-update.sh'
+ssh cryptoapp $bootstrap
