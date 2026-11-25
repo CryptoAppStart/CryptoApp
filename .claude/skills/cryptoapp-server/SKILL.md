@@ -45,7 +45,20 @@ Quote the remote command in double quotes from PowerShell. For multi-line remote
 - Never commit or print private keys. Never copy keys onto the server, other than appending a public key to `authorized_keys` when the user asks.
 - With only ~1 GB of RAM, avoid heavy builds on the server. Build locally and copy the artifacts up.
 
-## Setup (once per machine or person)
+## Setup from an access folder (the usual case for a teammate)
+
+If the user gives a folder path holding `cryptoapp_<name>`, `cryptoapp_<name>.pub`, `config` and `setup.ps1`/`setup.sh`, run its setup script. Both scripts are safe to re-run: they copy the key into `~/.ssh`, lock its permissions, add `Host cryptoapp` only if it isn't already there, then test with `whoami`.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "<folder>\setup.ps1"   # Windows
+```
+```bash
+bash "<folder>/setup.sh"                                         # Mac/Linux
+```
+
+It should end with `OK: connected as ec2-user`. If `~/.ssh/config` already has a different `Host cryptoapp` entry, the script leaves it alone; show it to the user before changing anything. Afterwards, suggest the user delete the folder, because the key now lives in `~/.ssh`. Never copy the private key into the repo.
+
+## Setup without an access folder (once per machine or person)
 
 1. Create a personal key with no passphrase (Git Bash; PowerShell mangles an empty `-N`):
    ```bash
