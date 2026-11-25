@@ -51,10 +51,46 @@ def candles() -> list[dict]:
     return sorted(rows, key=lambda c: c["time"])  # API returns newest first; last row is the forming candle
 
 
+WS_URL = "wss://socket.india.delta.exchange" if "india" in BASE else "wss://socket.delta.exchange"
+CARD = {"background": "#f4f3ef", "borderRadius": "10px", "padding": "10px 14px", "minWidth": "110px"}
+LBL = {"fontSize": "12px", "color": "#898781"}
+VAL = {"fontSize": "17px", "fontWeight": 500, "fontVariantNumeric": "tabular-nums"}
+
+
+def stat(label: str, field: str):
+    return html.Div(style=CARD, children=[html.Div(label, style=LBL), html.Div("…", style=VAL, **{"data-f": field})])
+
+
+# Live price panel. Its values are filled in the browser by assets/live_price.js over Delta's public WebSocket.
+live_price = html.Div(
+    id="live-price", **{"data-symbol": ARGS.symbol, "data-ws": WS_URL},
+    style={"border": "1px solid #e1e0d9", "borderRadius": "12px", "padding": "14px 16px", "margin": "4px 0 14px"},
+    children=[
+        html.Div(style={"display": "flex", "alignItems": "center", "gap": "8px", "fontSize": "12px", "color": "#52514e"}, children=[
+            html.Span(style={"width": "8px", "height": "8px", "borderRadius": "50%", "background": "#898781",
+                             "display": "inline-block"}, **{"data-f": "dot"}),
+            html.Span("Connecting…", **{"data-f": "status"}),
+            html.Span("", style={"marginLeft": "auto"}, **{"data-f": "rate"}),
+        ]),
+        html.Div(style={"display": "flex", "alignItems": "baseline", "gap": "12px", "flexWrap": "wrap", "margin": "6px 0 10px"}, children=[
+            html.Span(f"{ARGS.symbol} last trade", style={"color": "#52514e"}),
+            html.Span("…", style={"fontSize": "40px", "fontWeight": 500, "fontVariantNumeric": "tabular-nums"}, **{"data-f": "price"}),
+            html.Span("", style={"fontSize": "20px"}, **{"data-f": "arrow"}),
+            html.Span("", style={"fontSize": "16px"}, **{"data-f": "chg"}),
+            html.Span("24h", style=LBL),
+        ]),
+        html.Div(style={"display": "flex", "gap": "10px", "flexWrap": "wrap"}, children=[
+            stat("Mark price", "mark"), stat("Best bid", "bid"), stat("Best ask", "ask"), stat("Funding (8h)", "fr"),
+        ]),
+        html.Div("", style={"fontSize": "13px", "marginTop": "10px", "fontVariantNumeric": "tabular-nums"}, **{"data-f": "trade"}),
+    ],
+)
+
 app = Dash(__name__, title=f"{ARGS.symbol} live")
 app.layout = html.Div(
     style={"fontFamily": "system-ui, sans-serif", "maxWidth": "1200px", "margin": "0 auto", "padding": "12px 16px"},
     children=[
+        live_price,
         html.Div(id="header", style={"display": "flex", "gap": "24px", "alignItems": "baseline", "flexWrap": "wrap"}),
         dcc.Graph(id="chart", style={"height": "75vh"}, config={"displaylogo": False}),
         html.Div(id="status", style={"fontSize": "12px", "color": "#898781"}),
