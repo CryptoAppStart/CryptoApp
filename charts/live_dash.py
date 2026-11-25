@@ -1,0 +1,105 @@
+# /// script
+# requires-python = ">=3.9"
+# dependencies = ["dash>=2.17", "plotly>=5.20"]
+# ///
+"""Live candlestick chart (Dash) from Delta Exchange's public API, with no login.
+
+Shows the last N hours of candles and refreshes every few seconds, so the current
+candle moves live. Zoom and pan are kept across refreshes.
+
+    uv run charts/live_dash.py                                    # BTCUSD 5m, last 6h, http://127.0.0.1:8050
+    uv run charts/live_dash.py --symbol ETHUSD --hours 12 --refresh 3
+    uv run charts/live_dash.py --host 0.0.0.0 --port 8050        # reachable from other machines
+"""
+import argparse
+import json
+import time
+import urllib.request
+from datetime import datetime, timedelta, timezone
+
+import plotly.graph_objects as go
+from dash import Dash, Input, Output, dcc, html
+from plotly.subplots import make_subplots
+
+BASE = "https://api.india.delta.exchange"
+IST = timezone(timedelta(hours=5, minutes=30))
+UP, DN = "#1baf7a", "#e34948"
+
+p = argparse.ArgumentParser()
+p.add_argument("--symbol", default="BTCUSD")
+p.add_argument("--resolution", default="5m")
+p.add_argument("--hours", type=float, default=6)
+p.add_argument("--refresh", type=float, default=5, help="seconds between updates")
+p.add_argument("--host", default="127.0.0.1")
+p.add_argument("--port", type=int, default=8050)
+ARGS = p.parse_args()
+
+
+def get(path: str) -> dict:
+    req = urllib.request.Request(BASE + path, headers={"User-Agent": "CryptoApp/0.1"})
+    with urllib.request.urlopen(req, timeout=10) as r:
+        body = json.load(r)
+    if not body.get("success"):
+        raise RuntimeError(body.get("error"))
+    return body["result"]
+
+
+def candles() -> list[dict]:
+    end = int(time.time())
+    start = end - int(ARGS.hours * 3600)
+    rows = get(f"/v2/history/candles?symbol={ARGS.symbol}&resolution={ARGS.resolution}&start={start}&end={end}")
+    return sorted(rows, key=lambda c: c["time"])  # API returns newest first; last row is the forming candle
+
+
+app = Dash(__name__, title=f"{ARGS.symbol} live")
+app.layout = html.Div(
+    style={"fontFamily": "system-ui, sans-serif", "maxWidth": "1200px", "margin": "0 auto", "padding": "12px 16px"},
+    children=[
+        html.Div(id="header", style={"display": "flex", "gap": "24px", "alignItems": "baseline", "flexWrap": "wrap"}),
+        dcc.Graph(id="chart", style={"height": "75vh"}, config={"displaylogo": False}),
+        html.Div(id="status", style={"fontSize": "12px", "color": "#898781"}),
+        dcc.Interval(id="tick", interval=int(ARGS.refresh * 1000)),
+    ],
+)
+
+
+@app.callback(Output("chart", "figure"), Output("header", "children"), Output("status", "children"),
+              Input("tick", "n_intervals"))
+def update(_):
+    try:
+        c = candles()
+    except Exception as e:  # keep the page alive on a transient API or network error
+        from dash import no_update
+        return no_update, no_update, f"Update failed at {datetime.now(IST):%H:%M:%S} IST: {e}. Retrying..."
+    x = [datetime.fromtimestamp(k["time"], IST) for k in c]
+    o, h, l, cl, v = ([float(k[f] or 0) for k in c] for f in ("open", "high", "low", "close", "volume"))
+    colors = [UP if cl[i] >= o[i] else DN for i in range(len(c))]
+
+    fig = make_subplots(rows=2, cols=1, shared_xaxes=True, row_heights=[0.8, 0.2], vertical_spacing=0.02)
+    fig.add_trace(go.Candlestick(x=x, open=o, high=h, low=l, close=cl, name=ARGS.symbol,
+                                 increasing_line_color=UP, decreasing_line_color=DN), row=1, col=1)
+    fig.add_trace(go.Bar(x=x, y=v, marker_color=colors, opacity=0.5, name="Volume"), row=2, col=1)
+    fig.add_hline(y=cl[-1], line_dash="dot", line_width=1, line_color=colors[-1], row=1, col=1,
+                  annotation_text=f"{cl[-1]:,.1f}", annotation_position="right")
+    fig.update_layout(template="plotly_white", showlegend=False, xaxis_rangeslider_visible=False,
+                      hovermode="x unified", margin=dict(l=50, r=70, t=10, b=30),
+                      uirevision="keep")  # keeps the user's zoom/pan between refreshes
+    fig.update_yaxes(title_text="Price (USD)", row=1, col=1)
+    fig.update_yaxes(title_text="Vol", row=2, col=1)
+
+    chg = cl[-1] - o[0]
+    color = UP if chg >= 0 else DN
+    header = [
+        html.H2(f"{ARGS.symbol} · {ARGS.resolution} · last {ARGS.hours:g}h", style={"margin": "0", "fontWeight": 500}),
+        html.Span(f"{cl[-1]:,.1f}", style={"fontSize": "28px", "fontWeight": 500}),
+        html.Span(f"{chg:+,.1f} ({chg / o[0] * 100:+.2f}%)", style={"color": color, "fontSize": "18px"}),
+        html.Span(f"H {max(h):,.1f}  L {min(l):,.1f}", style={"color": "#52514e"}),
+    ]
+    status = (f"Live from Delta Exchange India (public API) · {len(c)} candles · updated "
+              f"{datetime.now(IST):%H:%M:%S} IST · refresh every {ARGS.refresh:g}s")
+    return fig, header, status
+
+
+if __name__ == "__main__":
+    print(f"Open http://{'127.0.0.1' if ARGS.host == '0.0.0.0' else ARGS.host}:{ARGS.port}")
+    app.run(host=ARGS.host, port=ARGS.port, debug=False)
