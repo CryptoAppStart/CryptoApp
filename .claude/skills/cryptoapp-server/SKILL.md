@@ -67,15 +67,6 @@ Quote the remote command in double quotes from PowerShell. For multi-line remote
    ```
 4. Verify it with `ssh cryptoapp "whoami"`, which should print `ec2-user`.
 
-## Teammate access (everyone logs in as `ec2-user`)
-
-Chosen setup: each person has their **own key** but logs in as the shared `ec2-user`, which has full sudo. Teammates don't need AWS access. Only the AWS account owner can stop, delete or snapshot the instance or change its firewall.
-
-Keys currently authorized, by their `-C` comment in `~/.ssh/authorized_keys`: `LightsailDefaultKeyPair`, `claude-agent@cryptoapp`, `shubham@cryptoapp`, `sonu@cryptoapp`.
-
-- **Add a person**: on the owner's machine, generate `ssh-keygen -q -t ed25519 -f <dir>/cryptoapp_<name> -N "" -C "<name>@cryptoapp"` outside the repo. Back up `authorized_keys`, then append the `.pub` to it. Test with `ssh -F /dev/null -i <key> ec2-user@<ip> whoami`. Give them the private key, a `Host cryptoapp` config (User `ec2-user`, `IdentityFile ~/.ssh/cryptoapp_<name>`) and the install steps through a private channel.
-- **Remove a person**: confirm with the owner first, then run `ssh cryptoapp "cp ~/.ssh/authorized_keys ~/.ssh/authorized_keys.bak && sed -i '/ <name>@cryptoapp$/d' ~/.ssh/authorized_keys"`. Never remove `claude-agent@cryptoapp` or `LightsailDefaultKeyPair` unless the owner explicitly asks.
-
 ## Troubleshooting
 - **`Could not resolve hostname cryptoapp`**: the `~/.ssh/config` entry is missing on this machine. Do Setup.
 - **`Permission denied (publickey)`**: this machine's key isn't in the server's `authorized_keys`. Do Setup step 2.
