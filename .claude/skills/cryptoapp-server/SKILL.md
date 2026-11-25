@@ -17,6 +17,8 @@ As of 2026-11-25 the server has `python3` 3.9 and `rsync`. It has no `git`, `pip
 
 ## Using it
 
+**First, check access with `ssh cryptoapp "whoami"`.** If it prints `ec2-user`, this machine is already set up, whatever the key file is called, so skip Setup. If it fails, see Troubleshooting. Don't generate new keys or edit `authorized_keys` without asking the user.
+
 Always run commands non-interactively with the alias. It works from both PowerShell and Git Bash:
 
 ```powershell
