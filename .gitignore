@@ -28,3 +28,6 @@ build/
 
 # Generated charts
 charts/output/
+
+# Local link for Claude Code -> .agents/skills (real skills live in .agents/skills)
+.claude/skills

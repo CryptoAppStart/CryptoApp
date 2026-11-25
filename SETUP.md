@@ -85,6 +85,11 @@ It copies the key into `~/.ssh`, locks its permissions, adds a `Host cryptoapp` 
 - 👤 **USER:** accept the invite to the CryptoApp tailnet (the owner sends it from admin → Users → Invite users). Then sign in to the Tailscale app with the **invited email**. If they're already in another tailnet, they use *Accounts → Add account* and switch to this one.
 - Check: `tailscale status` lists `cryptoapp` (100.96.242.62), and `tailscale ping -c 1 cryptoapp` gets a pong.
 
+## 6b. Agent setup (Codex is the team default)
+- **Codex:** nothing to install for the skills. Start Codex **inside the repo folder**: it reads `AGENTS.md` and loads the team skills from `.agents/skills/` automatically. Check: in Codex, type `$` or `/skills`. It should list `delta-exchange-data`, `cryptoapp-server` and `go-live`.
+- Codex runs commands in a sandbox that may block network access (`ssh cryptoapp`, `git push`, `curl`). Approve those commands when Codex asks, or allow network access for this project in Codex's settings.
+- **Claude Code (optional):** link the skills once (the link is gitignored). Windows: `New-Item -ItemType Junction -Path .claude\skills -Target .agents\skills`. Mac/Linux: `ln -s ../.agents/skills .claude/skills`.
+
 ## 7. Verify everything (report each line)
 ```powershell
 git branch --show-current                                   # → <Name>, not main
@@ -94,6 +99,7 @@ ssh cryptoapp "whoami"                                      # → ec2-user
 ```
 - **Local dashboard:** start `python -m http.server 8060 --directory web` (in the background or another terminal), open **http://127.0.0.1:8060**, and confirm the price updates within a few seconds. Then stop the server.
 - **Live dashboard:** **https://cryptoapp.tailf6ef97.ts.net** (needs Tailscale connected).
+- **Codex:** in a new Codex session in the repo, `/skills` lists the three team skills.
 - **Claude Code only:** the guard hook loads in sessions *started* in the repo. Tell the user to open a **new** Claude Code session in the repo folder before doing any real work.
 
 ## Done: tell the user

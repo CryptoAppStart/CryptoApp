@@ -75,10 +75,10 @@ Helper scripts (run from the repo root; no credentials needed):
 
 ```powershell
 # Any date range: pages automatically, writes CSV or JSON by extension
-./.claude/skills/delta-exchange-data/scripts/Get-DeltaCandles.ps1 -Symbol BTCUSD -Resolution 1m -Days 7 -Out data/btc_1m.csv
-./.claude/skills/delta-exchange-data/scripts/Get-DeltaCandles.ps1 -Symbol MARK:BTCUSD -Resolution 1h -Start 2026-11-01 -End 2026-11-20 -Out data/mark.json
+./.agents/skills/delta-exchange-data/scripts/Get-DeltaCandles.ps1 -Symbol BTCUSD -Resolution 1m -Days 7 -Out data/btc_1m.csv
+./.agents/skills/delta-exchange-data/scripts/Get-DeltaCandles.ps1 -Symbol MARK:BTCUSD -Resolution 1h -Start 2026-11-01 -End 2026-11-20 -Out data/mark.json
 # Live stream (JSON lines); channel spec is NAME or NAME:SYM1,SYM2
-./.claude/skills/delta-exchange-data/scripts/Watch-DeltaWs.ps1 -Channel 'v2/ticker:BTCUSD','all_trades:BTCUSD' -Seconds 15
+./.agents/skills/delta-exchange-data/scripts/Watch-DeltaWs.ps1 -Channel 'v2/ticker:BTCUSD','all_trades:BTCUSD' -Seconds 15
 ```
 
 ## Python (3.14 is installed; stdlib for REST, `websocket-client` for streaming)
@@ -99,8 +99,8 @@ print(get("/v2/tickers/BTCUSD")["mark_price"])
 ```
 
 ```powershell
-python .claude/skills/delta-exchange-data/scripts/fetch_candles.py --symbol BTCUSD --resolution 5m --days 30 --out data/btc_5m.csv
-python .claude/skills/delta-exchange-data/scripts/stream_ws.py --channel candlestick_1m:BTCUSD,ETHUSD --channel funding_rate:BTCUSD --seconds 60 --out data/live.jsonl
+python .agents/skills/delta-exchange-data/scripts/fetch_candles.py --symbol BTCUSD --resolution 5m --days 30 --out data/btc_5m.csv
+python .agents/skills/delta-exchange-data/scripts/stream_ws.py --channel candlestick_1m:BTCUSD,ETHUSD --channel funding_rate:BTCUSD --seconds 60 --out data/live.jsonl
 ```
 
 Minimal WebSocket client (Python):
