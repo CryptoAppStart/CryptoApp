@@ -91,15 +91,7 @@
       if (!userMoved) chart.timeScale().fitContent();
     }
     if (!hovering) showLegend(bar, vol);
-    formingBar = bar;
   }
-  let formingBar = null;
-  setInterval(() => {                                         // countdown on exchange time, so PC clock skew doesn't matter
-    if (!formingBar) return;
-    const closeAt = (formingBar.time - IST + SEC[res]) * 1000, left = Math.max(0, Math.round((closeAt - (Date.now() - skewMs)) / 1000));
-    const mm = Math.floor(left / 60), ss = String(left % 60).padStart(2, "0");
-    $("formText").innerHTML = `Forming ${res} candle · closes in <b class="mono">${mm}:${ss}</b>`;
-  }, 1000);
 
   // Price and ticker (WebSocket)
   function onTrade(p) {
@@ -173,13 +165,12 @@
     const nr = e.target.dataset && e.target.dataset.res;
     if (!nr || nr === res) return;
     subscribe("unsubscribe", [{ name: "candlestick_" + res, symbols: [SYMBOL] }]);
-    res = nr; localStorageSet("tf", res); markTf(); formingBar = null;
-    $("formText").textContent = "Loading…";
+    res = nr; localStorageSet("tf", res); markTf();
     await loadHistory(true).catch(showError);
     subscribe("subscribe", [{ name: "candlestick_" + res, symbols: [SYMBOL] }]);
   });
 
-  function showError(err) { $("formText").textContent = "Could not load candles: " + err.message + ". Retrying…"; }
+  function showError(err) { $("foot").textContent = "Could not load candles: " + err.message + ". Retrying…"; }
   function localStorageGet(k) { try { return localStorage.getItem(k); } catch { return null; } }
   function localStorageSet(k, v) { try { localStorage.setItem(k, v); } catch { } }
 

@@ -18,7 +18,7 @@ a { color: var(--muted); }
 .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .sym { display: flex; align-items: center; gap: 12px; }
 .coin { width: 40px; height: 40px; border-radius: 12px; background: var(--accent); color: #fff; display: grid; place-items: center; font-size: 22px; font-weight: 600; }
-.sym-name { font-weight: 600; font-size: 16px; } .sym-sub { font-weight: 400; color: var(--muted); font-size: 12px; margin-left: 4px; }
+.sym-name { font-weight: 600; font-size: 16px; }
 .conn { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); margin-top: 2px; }
 .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
 .dot.live { background: var(--up); box-shadow: 0 0 0 0 var(--up); animation: ping 2s infinite; }
@@ -41,9 +41,6 @@ a { color: var(--muted); }
 .chart-card { position: relative; padding: 12px 8px 6px; flex: 1; display: flex; flex-direction: column; min-height: 460px; }
 .legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--muted); padding: 0 8px 6px; }
 .legend b { color: var(--text); font-weight: 500; } .lg-time { color: var(--text); }
-.forming { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); padding: 0 8px 8px; }
-.forming .pulse { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); animation: blink 1.2s infinite; }
-@keyframes blink { 50% { opacity: .25; } }
 #chart { flex: 1; min-height: 380px; }
 
 .foot { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 0 4px max(4px, env(safe-area-inset-bottom)); }
