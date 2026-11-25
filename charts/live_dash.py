@@ -29,7 +29,8 @@ p = argparse.ArgumentParser()
 p.add_argument("--symbol", default="BTCUSD")
 p.add_argument("--resolution", default="5m")
 p.add_argument("--hours", type=float, default=6)
-p.add_argument("--refresh", type=float, default=5, help="seconds between updates")
+p.add_argument("--refresh", type=float, default=30,
+               help="seconds between full REST resyncs (the forming candle streams live over WebSocket)")
 p.add_argument("--host", default="127.0.0.1")
 p.add_argument("--port", type=int, default=8050)
 ARGS = p.parse_args()
@@ -82,7 +83,6 @@ live_price = html.Div(
         html.Div(style={"display": "flex", "gap": "10px", "flexWrap": "wrap"}, children=[
             stat("Mark price", "mark"), stat("Best bid", "bid"), stat("Best ask", "ask"), stat("Funding (8h)", "fr"),
         ]),
-        html.Div("", style={"fontSize": "13px", "marginTop": "10px", "fontVariantNumeric": "tabular-nums"}, **{"data-f": "trade"}),
     ],
 )
 
@@ -91,7 +91,12 @@ app.layout = html.Div(
     style={"fontFamily": "system-ui, sans-serif", "maxWidth": "1200px", "margin": "0 auto", "padding": "12px 16px"},
     children=[
         live_price,
+        # Config read by assets/live_candle.js, which streams the forming candle into #chart.
+        html.Div(id="live-candle-cfg", style={"display": "none"},
+                 **{"data-symbol": ARGS.symbol, "data-ws": WS_URL, "data-res": ARGS.resolution}),
         html.Div(id="header", style={"display": "flex", "gap": "24px", "alignItems": "baseline", "flexWrap": "wrap"}),
+        html.Div("Waiting for live candle…", style={"fontSize": "13px", "margin": "4px 0 0", "fontVariantNumeric": "tabular-nums"},
+                 **{"data-f": "candle"}),
         dcc.Graph(id="chart", style={"height": "75vh"}, config={"displaylogo": False}),
         html.Div(id="status", style={"fontSize": "12px", "color": "#898781"}),
         dcc.Interval(id="tick", interval=int(ARGS.refresh * 1000)),
@@ -107,7 +112,8 @@ def update(_):
     except Exception as e:  # keep the page alive on a transient API or network error
         from dash import no_update
         return no_update, no_update, f"Update failed at {datetime.now(IST):%H:%M:%S} IST: {e}. Retrying..."
-    x = [datetime.fromtimestamp(k["time"], IST) for k in c]
+    # Naive IST strings; live_candle.js builds new candle keys in exactly this format.
+    x = [datetime.fromtimestamp(k["time"], IST).strftime("%Y-%m-%d %H:%M:%S") for k in c]
     o, h, l, cl, v = ([float(k[f] or 0) for k in c] for f in ("open", "high", "low", "close", "volume"))
     colors = [UP if cl[i] >= o[i] else DN for i in range(len(c))]
 
@@ -131,8 +137,8 @@ def update(_):
         html.Span(f"{chg:+,.1f} ({chg / o[0] * 100:+.2f}%)", style={"color": color, "fontSize": "18px"}),
         html.Span(f"H {max(h):,.1f}  L {min(l):,.1f}", style={"color": "#52514e"}),
     ]
-    status = (f"Live from Delta Exchange India (public API) · {len(c)} candles · updated "
-              f"{datetime.now(IST):%H:%M:%S} IST · refresh every {ARGS.refresh:g}s")
+    status = (f"Delta Exchange India (public API) · {len(c)} candles · last candle streams live over WebSocket · "
+              f"full resync every {ARGS.refresh:g}s (last {datetime.now(IST):%H:%M:%S} IST)")
     return fig, header, status
 
 

@@ -25,9 +25,6 @@
         $("arrow").style.color = c;
       }
       last = p;
-      const buy = t.buyer_role === "taker";
-      $("trade").textContent = (buy ? "Buy " : "Sell ") + t.size + " @ " + fmt(p) + " · " + ist(t.timestamp);
-      $("trade").style.color = buy ? UP : DN;
       trades++;
       const secs = (Date.now() - rateT0) / 1000;
       if (secs >= 10) { $("rate").textContent = (trades / secs).toFixed(1) + " trades/s"; trades = 0; rateT0 = Date.now(); }
