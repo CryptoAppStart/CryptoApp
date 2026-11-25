@@ -14,7 +14,6 @@
   const $ = (id) => document.getElementById(id);
   const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
   const fmt = (v, d = 1) => (v == null || isNaN(v)) ? "—" : Number(v).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
-  const compact = (v) => "$" + Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 2 }).format(v);
   $("symName").textContent = SYMBOL;
 
   let res = localStorageGet("tf") || "5m";
@@ -114,11 +113,6 @@
     document.title = `${fmt(p)} · ${SYMBOL}`;
   }
   function onTicker(m) {
-    $("mark").textContent = fmt(m.mark_price, 2);
-    if (m.quotes) { $("bid").textContent = fmt(m.quotes.best_bid); $("ask").textContent = fmt(m.quotes.best_ask); }
-    $("hi").textContent = fmt(m.high); $("lo").textContent = fmt(m.low);
-    if (m.funding_rate != null) $("fr").textContent = Number(m.funding_rate).toFixed(4) + "%";
-    if (m.turnover_usd != null) $("vol").textContent = compact(+m.turnover_usd);
     if (m.open && m.close) {
       const ch = m.close - m.open, pct = ch / m.open * 100, up = ch >= 0;
       $("chg").className = "chg mono " + (up ? "up" : "dn");
