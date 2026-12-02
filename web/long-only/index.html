@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f5f6f8">
+<title>Long Only Algo Trading · CryptoApp</title>
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="long-only.css">
+<script defer src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
+<script defer src="long-only.js"></script>
+</head>
+<body>
+<main class="app long-only">
+  <nav class="terminal-nav" aria-label="Terminal sections">
+    <a href="/">Live Chart</a><a href="/long-only/" aria-current="page">Long Only Algo Trading</a>
+  </nav>
+  <header class="workspace-header">
+    <div><h1>Long Only Algo Trading</h1><p class="muted">Delta Exchange India · 3-minute candles · INR paper portfolio</p></div>
+    <div id="status" class="status" role="status">Connecting to the backend…</div>
+  </header>
+  <div class="actions" id="controls" aria-label="Strategy controls">
+    <button class="primary" data-action="start" disabled>Start Strategy</button>
+    <button data-action="pause" disabled>Pause Strategy</button>
+    <button data-action="resume" disabled>Resume Strategy</button>
+    <button data-action="stop" disabled>Stop Strategy</button>
+    <button data-action="restart" disabled>Restart Strategy</button>
+    <button class="danger" data-action="emergency" disabled>Emergency Close</button>
+  </div>
+  <p id="notice" class="notice" role="status" hidden></p>
+  <nav id="views" class="views" aria-label="Long Only views">
+    <button data-view="paper" aria-current="page">Paper Trading</button>
+    <button data-view="journal">Trade Journal</button>
+    <button data-view="performance">Performance Reports</button>
+    <button data-view="history">Trading Session History</button>
+    <button data-view="research">Backtesting</button>
+    <button data-view="settings">Strategy Configuration</button>
+  </nav>
+
+  <div id="paper" class="view">
+    <section class="panel">
+      <div class="section-header"><h2>Portfolio overview</h2><a class="button" href="/api/long-only/sessions/current/summary.csv">Export Reports</a></div>
+      <dl class="metrics" id="portfolio"></dl>
+    </section>
+    <div class="columns">
+      <section class="panel"><h2>Equity curve</h2><div id="equity-chart" class="curve" aria-label="Equity curve"></div></section>
+      <section class="panel"><h2>Drawdown curve</h2><div id="drawdown-chart" class="curve" aria-label="Drawdown curve"></div></section>
+    </div>
+    <section class="panel">
+      <h2>Active positions</h2><div class="table-scroll" id="positions"></div>
+      <p class="muted note">Estimated liquidation prices and planned stop losses are modeled. Actual paper fills may exceed planned losses during gaps or when liquidity is thin.</p>
+    </section>
+    <section class="panel">
+      <div class="section-header"><h2>Live market scanner</h2><label>Find instrument <input id="scanner-search" type="search" placeholder="BTCUSD"></label></div>
+      <div class="columns scanner">
+        <div class="table-scroll" id="scanner"></div>
+        <div><label>3-minute chart <select id="instrument" aria-label="Chart instrument"><option>BTCUSD</option></select></label><div id="candle-chart" class="candles"></div></div>
+      </div>
+    </section>
+    <div class="columns">
+      <section class="panel"><h2>Capital management</h2><dl class="metrics compact" id="capital"></dl><div id="escalations" class="table-scroll"></div></section>
+      <section class="panel"><h2>AWS worker status</h2><dl class="metrics compact" id="worker"></dl></section>
+    </div>
+  </div>
+
+  <div id="performance" class="view" hidden>
+    <section class="panel"><h2>Current session performance</h2><div id="current-performance" class="report"></div></section>
+  </div>
+
+  <div id="journal" class="view" hidden>
+    <section class="panel">
+      <div class="section-header"><h2>Current session trade journal</h2><a id="journal-export" class="button">Export CSV</a></div>
+      <form class="filters" id="journal-filter">
+        <label>Instrument<input name="symbol" placeholder="BTCUSD"></label>
+        <label>Result<select name="result"><option value="">All results</option><option value="winner">Winner</option><option value="loser">Loser</option><option value="breakeven">Breakeven</option></select></label>
+        <label>Exit reason<select name="reason"><option value="">All reasons</option><option value="atr_stop">ATR stop</option><option value="recovered_atr_stop">Recovered ATR stop</option><option value="restart">Restart</option><option value="emergency">Emergency</option></select></label>
+        <label>From<input name="from" type="date"></label><label>To<input name="to" type="date"></label>
+        <button type="submit">Apply filters</button>
+      </form>
+      <div id="journal-trades" class="table-scroll"></div>
+    </section>
+    <section class="panel"><div class="section-header"><h2>Funding ledger</h2><a class="button" href="/api/long-only/sessions/current/funding.csv">Export funding</a></div><div id="journal-funding" class="table-scroll"></div></section>
+  </div>
+
+  <div id="history" class="view" hidden>
+    <section class="panel">
+      <div class="section-header"><h2>Trading session history</h2><label>Archived session <select id="session-select"></select></label></div>
+      <div id="archive" class="report"></div>
+    </section>
+  </div>
+
+  <div id="research" class="view" hidden>
+    <section class="panel">
+      <h2>New backtest</h2>
+      <form class="filters" id="research-form">
+        <label>From (IST)<input name="from" type="date" required></label>
+        <label>Through (IST)<input name="to" type="date" required></label>
+        <label>Starting capital (INR)<input name="capital" type="number" min="1" value="100000" required></label>
+        <label>Max escalation<input name="max_level" type="number" min="0" max="20" placeholder="Current setting"></label>
+        <label>Drawdown limit (%)<input name="drawdown_limit" type="number" min="1" max="100" step="0.1" placeholder="Current setting"></label>
+        <label>Instruments<input name="symbols" placeholder="All eligible if blank"></label>
+        <button class="primary" type="submit" disabled>Run backtest</button>
+      </form>
+      <details><summary>Historical data and fill assumptions</summary><ul id="limitations"></ul></details>
+    </section>
+    <section class="panel">
+      <div class="section-header"><h2>Backtest reports</h2><label>Report <select id="report-select"></select></label></div>
+      <div id="research-report" class="report"></div>
+    </section>
+  </div>
+
+  <div id="settings" class="view" hidden>
+    <section class="panel">
+      <h2>Strategy configuration</h2>
+      <p class="muted">100,000 INR starting capital · 400 INR initial margin · 20× leverage · 10 positions</p>
+      <p class="muted">EMA 7/12 crossover above EMA 30 · ATR 14 · Fixed 2 ATR trailing distance</p>
+      <form class="filters settings" id="settings-form">
+        <label>Maximum escalation level<input name="max_level" type="number" min="0" max="20" required></label>
+        <label>Portfolio drawdown limit (%)<input name="drawdown_limit" type="number" min="1" max="100" step="0.1" required></label>
+        <label>Maker fee override (%)<input name="maker_fee_override" type="number" min="0" max="2" step="any" placeholder="Exchange rate"></label>
+        <label>Taker fee override (%)<input name="taker_fee_override" type="number" min="0" max="2" step="any" placeholder="Exchange rate"></label>
+        <label>GST (%)<input name="gst" type="number" min="0" max="100" step="any" required></label>
+        <label>Funding reserve (%)<input name="funding_risk_rate" type="number" min="0" max="5" step="any" required></label>
+        <label>Stop slippage reserve (bps)<input name="stop_slippage_bps" type="number" min="0" max="300" step="any" required></label>
+        <label>Backtest spread (bps)<input name="backtest_spread_bps" type="number" min="0" max="300" step="any" required></label>
+        <label>Backtest impact (bps)<input name="backtest_impact_bps" type="number" min="0" max="300" step="any" required></label>
+        <label>Backtest max volume participation (% per level)<input name="backtest_participation" type="number" min="0.1" max="25" step="any" required></label>
+        <button class="primary" type="submit" disabled>Save configuration</button>
+      </form>
+      <p class="muted note">Paper market fills use the taker rate. A blank fee override uses Delta’s instrument rate.</p>
+    </section>
+  </div>
+</main>
+<dialog id="confirmation">
+  <form method="dialog">
+    <h2 id="confirm-title">Restart Long Only Strategy?</h2>
+    <div id="confirm-copy">
+      <p>All existing paper-trading positions will be closed and the current trading session will be archived.</p>
+      <p>The strategy will automatically restart with INR 100,000 simulated capital, INR 400 initial margin and 20x leverage.</p>
+      <p>Pending funding confirmations will not block the restart.</p>
+    </div>
+    <div class="actions"><button value="cancel" autofocus>Cancel</button><button id="confirm-action" class="danger" value="confirmed">Confirm Restart</button></div>
+  </form>
+</dialog>
+</body>
+</html>

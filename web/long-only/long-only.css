@@ -1,0 +1,59 @@
+.long-only { max-width: 1500px; margin: 0 auto; }
+.long-only h1 { font-size: clamp(1.45rem, 2.4vw, 2.15rem); letter-spacing: -.04em; margin: 3px 0; }
+.long-only h2 { font-size: 1.03rem; margin: 0 0 13px; }
+.long-only p { margin: 4px 0 12px; }
+.long-only [hidden] { display: none !important; }
+.workspace-header, .section-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.section-header { margin-bottom: 10px; }
+.section-header h2 { margin-bottom: 0; }
+.status { border: 1px solid var(--grid); border-radius: 20px; padding: 7px 12px; font-size: 13px; font-weight: 600; }
+.status.running { color: #05704f; background: #e5f6ef; border-color: #c4ebdd; }
+.status.recovering { color: #865902; background: #fff6dc; border-color: #f4dfac; }
+.actions, .views, .filters, .exports { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
+.actions { margin: 9px 0; }
+.views { margin: 16px 0; padding-bottom: 10px; border-bottom: 1px solid var(--grid); }
+.long-only button, .button, .long-only input, .long-only select, dialog button {
+  font: inherit; font-size: 13px; color: var(--text, #171922); background: white;
+  border: 1px solid #d8dfe8; border-radius: 7px; padding: 8px 11px;
+}
+.long-only button, .button, dialog button { cursor: pointer; white-space: nowrap; text-decoration: none; }
+.long-only button:not(:disabled):hover, .button:hover, dialog button:hover { background: #edf4ff; border-color: #8ba9d7; }
+.long-only button:disabled { opacity: .47; cursor: default; }
+.long-only .primary, .views button[aria-current="page"] { color: #fff; background: #1c476d; border-color: #1c476d; }
+.long-only .primary:not(:disabled):hover, .views button[aria-current="page"]:hover { color: #fff; background: #153956; }
+.long-only .danger, dialog .danger { color: #9e2d42; border-color: #dfabb7; }
+.panel { background: #fff; border: 1px solid #e0e5ec; border-radius: 11px; padding: 15px; margin-bottom: 14px; min-width: 0; }
+.columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.columns.scanner { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); align-items: start; }
+.metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(124px, 1fr)); gap: 8px; margin: 0; }
+.metrics.compact { grid-template-columns: repeat(auto-fit, minmax(142px, 1fr)); margin-bottom: 13px; }
+.metrics div { background: #f4f6fa; border-radius: 6px; padding: 9px; min-width: 0; }
+.metrics dt { color: #536178; font-size: 12px; }
+.metrics dd { margin: 5px 0 0; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.metrics .positive { color: #05704f; }
+.metrics .negative { color: #a12b49; }
+.filters { margin: 0 0 12px; }
+.long-only label { display: grid; gap: 5px; font-size: 12px; color: #4d5b70; }
+.settings label { min-width: 160px; flex: 1 1 160px; }
+.long-only input, .long-only select { max-width: 100%; }
+.table-scroll { width: 100%; max-height: 445px; overflow: auto; }
+.long-only table { width: 100%; border-collapse: collapse; white-space: nowrap; text-align: left; font-size: 13px; }
+.long-only th { position: sticky; top: 0; z-index: 1; color: #4d5b70; background: #f4f6fa; font-size: 12px; font-weight: 600; }
+.long-only th, .long-only td { padding: 9px; border-bottom: 1px solid #edf0f5; font-variant-numeric: tabular-nums; }
+.long-only tbody tr:hover { background: #f8faff; }
+.long-only summary { cursor: pointer; margin: 8px 0; }
+.curve { height: 200px; }
+.candles { height: 345px; margin-top: 9px; }
+.long-only .notice { background: #fbf4e3; color: #784e0b; padding: 9px 12px; border-radius: 6px; overflow-wrap: anywhere; }
+.long-only .note { font-size: 12px; margin-top: 12px; }
+.report h3 { font-size: .92rem; margin: 15px 0 8px; }
+.report .exports { margin: 12px 0; }
+dialog { width: min(490px, 90vw); border: 1px solid #d8dfe8; border-radius: 12px; padding: 22px; color: #152235; }
+dialog::backdrop { background: #14203377; }
+dialog h2 { margin: 0; font-size: 1.24rem; }
+dialog .actions { justify-content: end; margin: 20px 0 0; }
+@media (max-width: 720px) {
+  .columns, .columns.scanner { grid-template-columns: minmax(0, 1fr); }
+  .panel { padding: 11px; }
+  .metrics { grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); }
+}

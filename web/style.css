@@ -55,3 +55,8 @@ a { color: var(--muted); }
   .lg-vol { display: none; }
   .foot { flex-direction: column; }
 }
+
+.terminal-nav { display: flex; gap: 20px; border-bottom: 1px solid var(--grid); margin-bottom: 16px; }
+.terminal-nav a { color: var(--muted); font-size: 13px; text-decoration: none; padding: 10px 0; }
+.terminal-nav a[aria-current="page"] { color: var(--text); box-shadow: 0 2px currentColor; font-weight: 600; }
+.terminal-nav a:hover { color: var(--text); }

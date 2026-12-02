@@ -11,7 +11,9 @@ if ($ahead -and [int]$ahead -gt 0) { Write-Warning "Local main is $ahead commit(
 
 # The script lives in the server's checkout; on a brand-new server, bootstrap it from GitHub first.
 $bootstrap = 'test -d ~/cryptoapp/.git || { command -v git >/dev/null || sudo dnf install -y -q git; ' +
-             'git clone -q --depth 1 --filter=blob:none --sparse --branch main git@github.com:YadavKapil/CryptoApp.git /tmp/cryptoapp-bootstrap ' +
+             'git clone -q --depth 1 --filter=blob:none --sparse --branch main git@github.com:CryptoAppStart/CryptoApp.git /tmp/cryptoapp-bootstrap ' +
              '&& git -C /tmp/cryptoapp-bootstrap sparse-checkout set deploy && cp /tmp/cryptoapp-bootstrap/deploy/server-update.sh /tmp/ && rm -rf /tmp/cryptoapp-bootstrap ' +
-             '&& bash /tmp/server-update.sh; exit; }; bash ~/cryptoapp/deploy/server-update.sh'
+             '&& bash /tmp/server-update.sh; exit; }; ' +
+             'git -C ~/cryptoapp fetch --quiet --depth 1 origin main && ' +
+             'git -C ~/cryptoapp show FETCH_HEAD:deploy/server-update.sh | bash'
 ssh cryptoapp $bootstrap
