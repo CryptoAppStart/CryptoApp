@@ -59,16 +59,25 @@ git push origin main                    # ← APPROVAL 1: the user approves this
 ```powershell
 ./deploy/deploy.ps1                     # ← APPROVAL 2: the user approves the deploy by hand
 ```
+In Codex Cloud, use the [server skill](../cryptoapp-server/SKILL.md) and run `pwsh -File deploy/deploy.ps1` in the outer executor with `LIGHTSAIL_KEY` configured. The deploy script uses the Cloud SSH helper in that environment. If PowerShell is unavailable, fetch the pushed `main` and stream its deploy script over the same route:
+
+```bash
+git fetch origin main &&
+  bash deploy/cloud-ssh.sh 'command -v git >/dev/null || sudo dnf install -y -q git; command -v git >/dev/null && bash -s' \
+    < <(git show origin/main:deploy/server-update.sh)
+```
+
+On a fresh instance, GitHub SSH access with a read-only deploy key must be configured on the server before deployment. Configure Tailscale Serve for the dashboard separately if it has no endpoint.
+
+
 - If the user declines approval 2, `main` is pushed but not live. Say so, and stop. They can deploy later with `./deploy/deploy.ps1`.
 Expect all of these in the output:
 - `Deployed main: <old> -> <new>`, where `<new>` equals `git rev-parse --short origin/main`;
 - `service: active`;
 - `local HTTP 200`;
-- the `https://cryptoapp.tailf6ef97.ts.net (tailnet only)` line.
+- the HTTPS endpoint reported by Tailscale Serve, if configured.
 
-Then confirm the live URL: `ssh cryptoapp 'curl -s -o /dev/null -w "%{http_code}" https://cryptoapp.tailf6ef97.ts.net/'` should print `200`.
-
-If anything is off, show the logs with `ssh cryptoapp "journalctl -u cryptoapp-chart -n 50 --no-pager"` and stop.
+Use the same SSH route to check `tailscale serve status` and verify HTTP 200 at the HTTPS endpoint it reports. If Serve is unconfigured, report that dashboard access is pending. If service verification fails, read `journalctl -u cryptoapp-chart -n 50 --no-pager` on the server and stop.
 
 ## 6. Finish
 
@@ -76,8 +85,8 @@ If anything is off, show the logs with `ssh cryptoapp "journalctl -u cryptoapp-c
 git switch $b                           # back to the user's branch, ready for the next change
 ```
 Report:
-- the commits that went live and the live commit (`ssh cryptoapp "cat ~/cryptoapp/DEPLOYED"`);
-- the URL **https://cryptoapp.tailf6ef97.ts.net**;
+- the commits that went live and the live commit (read `~/cryptoapp/DEPLOYED` using the deployment SSH route);
+- the verified dashboard URL, if configured;
 - that the user should hard-refresh (Ctrl+F5) to see the change.
 
 ## Rolling back
