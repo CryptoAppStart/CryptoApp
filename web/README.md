@@ -6,7 +6,7 @@ A static page built with [TradingView Lightweight Charts](https://www.tradingvie
 - The forming candle streams over WebSocket `candlestick_<res>`. When a new candle opens, the oldest drops off, so the window stays fixed.
 - The last price and 24h change stream over WebSocket `all_trades` and `v2/ticker`.
 - It's live 24/7 on the server, privately on the tailnet: https://cryptoapp.tailf6ef97.ts.net (Tailscale must be connected to the CryptoApp tailnet).
-- Timeframes are 1m (2h window), 5m (6h), 15m (18h) and 1h (3d). Times are shown in IST. Add `?symbol=ETHUSD` to the URL for other symbols.
+- Timeframes are 1m (2h window), 5m (6h), 15m (18h), 1h (3d), and 4h (12d). Times are shown in IST. Add `?symbol=ETHUSD` to the URL for other symbols.
 - The layout is responsive for phones, and can be added to a phone's home screen (it has a web manifest).
 
 Run it locally:

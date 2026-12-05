@@ -7,8 +7,8 @@
   const WSS = "wss://socket.india.delta.exchange";
   const SYMBOL = new URLSearchParams(location.search).get("symbol") || "BTCUSD";
   const IST = 5.5 * 3600;                                   // chart shows IST: shift UTC seconds by +5:30
-  const WINDOW = { "1m": 2, "5m": 6, "15m": 18, "1h": 72 }; // hours of history per timeframe
-  const SEC = { "1m": 60, "5m": 300, "15m": 900, "1h": 3600 };
+  const WINDOW = { "1m": 2, "5m": 6, "15m": 18, "1h": 72, "4h": 288 }; // hours of history per timeframe
+  const SEC = { "1m": 60, "5m": 300, "15m": 900, "1h": 3600, "4h": 14400 };
   const RESYNC_MS = 60_000;
 
   const $ = (id) => document.getElementById(id);
