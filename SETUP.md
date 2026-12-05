@@ -52,6 +52,8 @@ Exchange timestamps and TLS need an accurate clock (one dev PC was 37 s fast).
 
 ## 5. Server access (required)
 
+Connect Tailscale as described in step 6 before testing SSH. In Codex Cloud, use the proxy workflow in the [server skill](.agents/skills/cryptoapp-server/SKILL.md).
+
 ### 5a. With an access folder (the usual case)
 ```powershell
 powershell -ExecutionPolicy Bypass -File "<access folder>\setup.ps1"     # Mac: bash "<access folder>/setup.sh"
@@ -70,7 +72,7 @@ It copies the key into `~/.ssh`, locks its permissions, adds a `Host cryptoapp` 
 3. Add this to `~/.ssh/config`:
    ```
    Host cryptoapp
-       HostName 3.107.177.198
+       HostName 100.94.140.2
        User ec2-user
        IdentityFile ~/.ssh/cryptoapp_<name>
        IdentitiesOnly yes
@@ -83,7 +85,7 @@ It copies the key into `~/.ssh`, locks its permissions, adds a `Host cryptoapp` 
 
 ## 6. Tailscale (to see the live dashboard)
 - 👤 **USER:** accept the invite to the CryptoApp tailnet (the owner sends it from admin → Users → Invite users). Then sign in to the Tailscale app with the **invited email**. If they're already in another tailnet, they use *Accounts → Add account* and switch to this one.
-- Check: `tailscale status` lists `cryptoapp` (100.96.242.62), and `tailscale ping -c 1 cryptoapp` gets a pong.
+- Check: `tailscale status` lists `cryptoapp` (100.94.140.2), and `tailscale ping -c 1 cryptoapp` gets a pong.
 
 ## 6b. Agent setup (Codex is the team default)
 - **Codex:** nothing to install for the skills. Start Codex **inside the repo folder**: it reads `AGENTS.md` and loads the team skills from `.agents/skills/` automatically. Check: in Codex, type `$` or `/skills`. It should list `delta-exchange-data`, `cryptoapp-server` and `go-live`.

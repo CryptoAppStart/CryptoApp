@@ -1,25 +1,29 @@
 ---
 name: cryptoapp-server
-description: Run commands on, copy files to, or deploy to the CryptoApp server, an AWS Lightsail instance in Sydney (ap-southeast-2) running Amazon Linux 2023, over SSH with `ssh cryptoapp`. Use whenever a task needs the remote server, such as running or scheduling a data pull there, deploying code, checking logs, services, disk or memory, installing packages, or when the user mentions the server, Lightsail, EC2, the VM, the box or "remote".
+description: Connect to the CryptoApp Lightsail server as ec2-user over Tailscale. Use for running server commands, checking logs and services, and verifying deployments.
 ---
 
 # CryptoApp server (Lightsail, SSH)
 
-| | |
-|---|---|
-| Instance | Lightsail `CryptoApp`, region ap-southeast-2 (Sydney), account 263346500898 |
-| OS | Amazon Linux 2023: `dnf` package manager, 2 vCPU, ~1 GB RAM, 40 GB disk |
-| Address | `3.107.177.198` (public IPv4; can change, see Troubleshooting) |
-| User | `ec2-user`, with passwordless `sudo` |
-| SSH alias | `cryptoapp` (defined in each person's `~/.ssh/config`, see Setup) |
+The default SSH endpoint is `ec2-user@100.94.140.2:22`.
 
-As of 2026-11-25 the server has `python3` 3.9 and `rsync`. It has no `git`, `pip3`, `docker`, `node`, `uv` or `tmux`; install them with `sudo dnf install -y <pkg>` when a task needs them.
+## Codex Cloud
 
-## Using it
+From the repository root, run this in the Cloud outer executor with `LIGHTSAIL_KEY` configured. Use the command tool's escalation flow for access to the Cloud TCP proxy.
 
-**First, check access with `ssh cryptoapp "whoami"`.** If it prints `ec2-user`, this machine is already set up, whatever the key file is called, so skip Setup. If it fails, see Troubleshooting. Don't generate new keys or edit `authorized_keys` without asking the user.
+```bash
+bash deploy/cloud-ssh.sh whoami
+```
 
-Always run commands non-interactively with the alias. It works from both PowerShell and Git Bash:
+Expect `ec2-user`. The helper uses HTTP CONNECT through `proxy:8088`. The tailnet policy must allow the Cloud device to reach the server on TCP 22. The helper stores the private key temporarily with restricted permissions and removes it on exit. By default it accepts the host key on first use for that invocation. Set `CRYPTOAPP_KNOWN_HOSTS` to an absolute path containing an independently verified host key to enforce host verification.
+
+Use the same helper for other remote commands, such as `bash deploy/cloud-ssh.sh 'systemctl status cryptoapp-chart --no-pager'`.
+
+## Teammate machines
+
+Connect Tailscale with access to `100.94.140.2:22`, then check access with `ssh cryptoapp "whoami"`. Expect `ec2-user`. If the alias is missing, see Setup below.
+
+Run commands non-interactively with the alias on teammate machines. It works from both PowerShell and Git Bash:
 
 ```powershell
 ssh cryptoapp "uptime; df -h /; free -h"           # run a command
@@ -44,7 +48,7 @@ Quote the remote command in double quotes from PowerShell. For multi-line remote
 
 - **What it is:** `web/`, a static page (TradingView Lightweight Charts) that pulls data in the browser from Delta's public REST and WebSocket APIs.
 - **On the server:** `~/cryptoapp` is a **git checkout of `main`**. It's shallow (latest commit only), partial (`--filter=blob:none`) and sparse (only `web/` and `deploy/`), so it never downloads the full repo or its history. It pulls with a **read-only GitHub deploy key** (`~/.ssh/github_deploy_cryptoapp`). `~/cryptoapp/DEPLOYED` records the live commit. Systemd unit `cryptoapp-chart` (`python3 -m http.server`, bound to `127.0.0.1:8050`) serves `web/` and restarts on crash and reboot.
-- **Access:** private, through Tailscale only, with no public port. The server is node `cryptoapp` (`100.96.242.62`) in the CryptoApp tailnet (`tailf6ef97.ts.net`). `tailscale serve` publishes it as `https://cryptoapp.tailf6ef97.ts.net`. Viewers must be in that tailnet, or have the node shared with them, and have Tailscale running.
+- **Access:** SSH uses Tailscale. Check the dashboard's private HTTPS endpoint on this server with `tailscale serve status`.
 - **Deploy:** **only what is on GitHub `main` goes live.** Merge or push the change to `main` first, then run `./deploy/deploy.ps1` (or `ssh cryptoapp "bash ~/cryptoapp/deploy/server-update.sh"`). The server fetches the newest `main` commit, hard-resets to it, reinstalls the unit if it changed, and restarts. Never edit files on the server: the next deploy discards them. To see what's live, run `ssh cryptoapp "cat ~/cryptoapp/DEPLOYED"`.
 - **Check:** `ssh cryptoapp "systemctl status cryptoapp-chart --no-pager; tailscale serve status"`, and logs with `journalctl -u cryptoapp-chart -n 50 --no-pager`.
 
@@ -79,7 +83,7 @@ It should end with `OK: connected as ec2-user`. If `~/.ssh/config` already has a
 3. Add this to `~/.ssh/config`:
    ```
    Host cryptoapp
-       HostName 3.107.177.198
+       HostName 100.94.140.2
        User ec2-user
        IdentityFile ~/.ssh/cryptoapp_agent
        IdentitiesOnly yes
@@ -93,6 +97,6 @@ It should end with `OK: connected as ec2-user`. If `~/.ssh/config` already has a
 ## Troubleshooting
 - **`Could not resolve hostname cryptoapp`**: the `~/.ssh/config` entry is missing on this machine. Do Setup.
 - **`Permission denied (publickey)`**: this machine's key isn't in the server's `authorized_keys`. Do Setup step 2.
-- **Timeout**: either the instance is stopped, or its IP changed (the public IP changes on stop and start unless a Lightsail static IP is attached), or the Lightsail firewall (Networking tab) doesn't allow TCP 22 from your IP. Check the console, then update `HostName`.
-- **`REMOTE HOST IDENTIFICATION HAS CHANGED`**: expected after the instance is rebuilt or the IP is reassigned. Confirm with the user, then `ssh-keygen -R 3.107.177.198`.
+- **Timeout**: check Tailscale enrollment, the TCP 22 grant, and the SSH listener.
+- **Host key changed**: verify the new host key with the server owner before updating your known-hosts entry.
 - Revoking a person's access: remove their line (it ends with their `-C` comment) from `~/.ssh/authorized_keys` on the server.

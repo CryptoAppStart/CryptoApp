@@ -1,7 +1,7 @@
 # Deploys the live chart: the server pulls the latest `main` from GitHub (shallow, sparse) and restarts.
 # What goes live is always what's on GitHub `main`, never local or unpushed edits.
 # So: merge or push your change to `main` first, then run this from the repo root:  ./deploy/deploy.ps1
-# Needs a working `ssh cryptoapp`.
+# Uses the Cloud SSH helper with LIGHTSAIL_KEY, or the local cryptoapp alias.
 $ErrorActionPreference = 'Stop'
 
 # Warn if local main has commits that aren't on GitHub yet, since they wouldn't be deployed.
@@ -16,4 +16,9 @@ $bootstrap = 'test -d ~/cryptoapp/.git || { command -v git >/dev/null || sudo dn
              '&& bash /tmp/server-update.sh; exit; }; ' +
              'git -C ~/cryptoapp fetch --quiet --depth 1 origin main && ' +
              'git -C ~/cryptoapp show FETCH_HEAD:deploy/server-update.sh | bash'
-ssh cryptoapp $bootstrap
+if ($env:LIGHTSAIL_KEY) {
+    bash (Join-Path $PSScriptRoot 'cloud-ssh.sh') $bootstrap
+} else {
+    ssh cryptoapp $bootstrap
+}
+exit $LASTEXITCODE
