@@ -1,6 +1,6 @@
 {
-  "name": "CryptoApp BTC Live",
-  "short_name": "BTC Live",
+  "name": "CryptoApp Live Charts",
+  "short_name": "Live Charts",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#f5f6f8",

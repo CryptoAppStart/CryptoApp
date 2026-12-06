@@ -55,3 +55,30 @@ a { color: var(--muted); }
   .lg-vol { display: none; }
   .foot { flex-direction: column; }
 }
+
+[hidden] { display: none !important; }
+.selector { display: grid; grid-template-columns: minmax(150px, 1fr) 2fr; gap: 10px 14px; padding: 12px; }
+.selector label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); min-width: 0; }
+.selector input, .selector select, .selector-footer button, #older {
+  font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line);
+  border-radius: 7px; padding: 6px 9px; min-width: 0;
+}
+#optionFilters, .contract-list, .selector-footer { grid-column: 1 / -1; }
+#optionFilters { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); }
+.contract-list { max-height: 170px; overflow: auto; }
+.contract-list button {
+  display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto; gap: 8px;
+  width: 100%; text-align: left; font: inherit; color: var(--text); background: var(--panel);
+  border: 0; border-bottom: 1px solid var(--line); padding: 7px 8px; cursor: pointer;
+}
+.contract-list button:hover, .contract-list button[aria-pressed="true"] { background: var(--panel-2); }
+.contract-list span { overflow-wrap: anywhere; }
+.selector-footer { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 12px; }
+.tf { flex-wrap: wrap; }
+.tf button { padding: 6px 8px; }
+.tf button:focus-visible, .contract-list button:focus-visible { outline: 2px solid var(--text); outline-offset: -2px; }
+#priceSource { min-height: 17px; }
+@media (max-width: 600px) {
+  .selector { grid-template-columns: 1fr 1fr; }
+  .contract-list button { font-size: 12px; }
+}

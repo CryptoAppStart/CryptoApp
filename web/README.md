@@ -1,13 +1,14 @@
-# Live BTC chart (web/)
+# Live Charts (web/)
 
-A static page built with [TradingView Lightweight Charts](https://www.tradingview.com/lightweight-charts/) (Apache-2.0; the TradingView attribution logo must stay visible). The browser pulls everything from Delta Exchange's public APIs, so there's no backend and no login:
+The terminal uses one [TradingView Lightweight Charts](https://www.tradingview.com/lightweight-charts/) instance and public Delta Exchange India market data. It retains the exchange's last-trade price, per-contract OHLCV and volume in exchange units. Option prices are contract premiums.
 
-- History comes from REST `/v2/history/candles`, resynced every 60 s and whenever the tab becomes visible again.
-- The forming candle streams over WebSocket `candlestick_<res>`. When a new candle opens, the oldest drops off, so the window stays fixed.
-- The last price and 24h change stream over WebSocket `all_trades` and `v2/ticker`.
-- It's live 24/7 on the server, privately on the tailnet: https://cryptoapp.tailf6ef97.ts.net (Tailscale must be connected to the CryptoApp tailnet).
-- Timeframes are 1m (2h window), 5m (6h), 15m (18h), 1h (3d), and 4h (12d). Times are shown in IST. Add `?symbol=ETHUSD` to the URL for other symbols.
-- The layout is responsive for phones, and can be added to a phone's home screen (it has a web manifest).
+- The selector follows every cursor in the live products catalogue and refreshes every five minutes while visible. Quotes refresh once a minute. Futures and options remain separate. Commodity groups use the exchange’s underlying asset name, symbol and tags because Delta does not expose a consistent commodity-class enum. Gold includes contracts on tokenized gold such as XAUT and PAXG when listed.
+- Option filters use exchange metadata for underlying, UTC expiry, strike and type. Premium filters use the latest available last-traded premium. Contracts with unknown premiums stay visible when the premium range is unset.
+- The 1m, 3m, 5m, 15m, 30m, 1h, 4h, 6h, 1d and 1w charts use exchange bars. The 1mo chart groups daily bars into UTC calendar months before displaying chart timestamps in IST. Newly listed and illiquid contracts may have sparse bars. The terminal does not invent missing bars or volume.
+- Load older candles by scrolling left or using the button below the chart. The chart keeps up to 6,000 source bars in memory for the selected instrument. It also reconciles recent candles through REST after reconnecting and every 30 seconds while visible. Each tab uses one socket with selected-contract subscriptions. The browser caches only active quotes and the selected history in memory. Persistent server storage and background services are independent of the chart.
+- Search by contract symbol or underlying name. A supported `?symbol=…` link preselects that contract. The last selection and timeframe are stored locally.
+
+Run chart data tests with `node --test tests/test_live_market_data.mjs`.
 
 Run it locally:
 
