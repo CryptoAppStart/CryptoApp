@@ -82,3 +82,21 @@ a { color: var(--muted); }
   .selector { grid-template-columns: 1fr 1fr; }
   .contract-list button { font-size: 12px; }
 }
+
+.chart-tools { display: flex; gap: 7px; flex-wrap: wrap; align-items: center; }
+.chart-tools label { display: flex; gap: 7px; align-items: center; color: var(--muted); }
+.chart-tools button, .chart-tools select, #chartForm button, #chartForm select, #chartForm input[type="number"] {
+  font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line);
+  border-radius: 7px; padding: 6px 9px;
+}
+#gridPane { flex: 1; min-height: 380px; position: relative; }
+#gridChart { width: 100%; height: max(380px, 48vh); display: block; touch-action: none; cursor: crosshair; }
+#gridTooltip { position: absolute; max-width: min(280px, 90%); pointer-events: none; padding: 6px 9px; border: 1px solid var(--line); border-radius: 7px; background: var(--panel); color: var(--text); }
+#chartDialog { width: min(480px, 92vw); max-height: 85dvh; border: 1px solid var(--line); border-radius: 13px; padding: 18px; background: var(--panel); color: var(--text); }
+#chartDialog::backdrop { background: rgba(19, 23, 34, .45); }
+#chartForm h2 { margin: 0 0 14px; font-size: 18px; }
+#chartFields { display: grid; gap: 9px; }
+#chartFields label { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+#chartFields input[type="number"] { width: 9em; }
+.dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+@media (max-width: 600px) { #gridPane { min-height: 320px; } #gridChart { height: max(320px, 55vh); } }

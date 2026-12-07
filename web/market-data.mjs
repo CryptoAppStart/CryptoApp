@@ -2,11 +2,11 @@ export const REST = "https://api.india.delta.exchange/v2";
 export const WSS = "wss://socket.india.delta.exchange";
 export const DAY = 86400;
 export const SECONDS = Object.freeze({
-  "1m": 60, "3m": 180, "5m": 300, "15m": 900, "30m": 1800,
-  "1h": 3600, "4h": 14400, "6h": 21600, "1d": DAY, "1w": 7 * DAY,
+  "1m": 60, "3m": 180, "5m": 300, "10m": 600, "15m": 900, "30m": 1800,
+  "1h": 3600, "75m": 4500, "2h": 7200, "4h": 14400, "6h": 21600, "1d": DAY, "1w": 7 * DAY,
 });
 export const MONTH = "1M";
-export const sourceResolution = (resolution) => resolution === MONTH ? "1d" : resolution;
+export const sourceResolution = (resolution) => resolution === MONTH ? "1d" : ["10m", "75m"].includes(resolution) ? "5m" : resolution;
 export const CATEGORIES = [
   ["crypto", "Crypto Futures"], ["commodity", "Commodity Futures"],
   ["btc", "BTC Options"], ["eth", "ETH Options"], ["gold", "Gold Options"],

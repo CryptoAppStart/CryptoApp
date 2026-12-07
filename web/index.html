@@ -40,13 +40,27 @@
         <div class="conn"><span class="dot" id="dot"></span><span id="connText">Connecting…</span></div>
       </div>
     </div>
+    <div class="chart-tools">
+      <label>Chart type
+        <select id="chartType">
+          <option value="candle">Candlestick</option><option value="renko">Renko</option>
+          <option value="line">Line</option><option value="heikin">Heikin-Ashi</option>
+          <option value="pnf">Point &amp; Figure</option>
+        </select>
+      </label>
+      <button id="chartSettings" type="button">Chart settings</button>
+      <button id="fitChart" type="button">Auto-fit</button>
+    </div>
     <div class="tf" id="tf" role="group" aria-label="Timeframe">
       <button data-res="1m">1m</button>
       <button data-res="3m">3m</button>
       <button data-res="5m">5m</button>
+      <button data-res="10m">10m</button>
       <button data-res="15m">15m</button>
       <button data-res="30m">30m</button>
       <button data-res="1h">1h</button>
+      <button data-res="75m">75m</button>
+      <button data-res="2h">2h</button>
       <button data-res="4h">4h</button>
       <button data-res="6h">6h</button>
       <button data-res="1d">1d</button>
@@ -67,7 +81,13 @@
       <span class="lg-time" id="lgTime"></span>
       <span>O <b id="lgO">—</b></span><span>H <b id="lgH">—</b></span><span>L <b id="lgL">—</b></span><span>C <b id="lgC">—</b></span>
       <span class="lg-vol">V <b id="lgV">—</b></span>
-    </div>    <div id="chart"></div>
+    </div>
+    <div id="gridSummary" class="legend mono" hidden></div>
+    <div id="chart"></div>
+    <div id="gridPane" hidden>
+      <canvas id="gridChart" tabindex="0" role="img" aria-label="Price grid chart. Use arrow keys to pan and Home to auto-fit."></canvas>
+      <output id="gridTooltip" hidden></output>
+    </div>
   </section>
 
   <footer class="foot muted small">
@@ -75,6 +95,17 @@
     <span>Charts by <a href="https://www.tradingview.com/" target="_blank" rel="noopener">TradingView</a> Lightweight Charts™ · Data: Delta Exchange (public API)</span>
   </footer>
 </main>
+<dialog id="chartDialog" aria-labelledby="settingsTitle">
+  <form id="chartForm">
+    <h2 id="settingsTitle">Chart settings</h2>
+    <div id="chartFields"></div>
+    <div class="dialog-actions">
+      <button id="resetSettings" type="button">Reset</button>
+      <button id="cancelSettings" type="button">Cancel</button>
+      <button type="submit">Apply</button>
+    </div>
+  </form>
+</dialog>
 <script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
 <script type="module" src="app.js"></script>
 </body>
