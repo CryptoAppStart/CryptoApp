@@ -1,0 +1,34 @@
+[Unit]
+Description=CryptoApp Delta India public OHLCV collector
+After=network-online.target
+Wants=network-online.target
+ConditionPathExists=/etc/cryptoapp-market-data.env
+StartLimitIntervalSec=300
+StartLimitBurst=4
+
+[Service]
+Type=simple
+User=ec2-user
+WorkingDirectory=/home/ec2-user/cryptoapp
+EnvironmentFile=/etc/cryptoapp-market-data.env
+StateDirectory=cryptoapp-market-data
+StateDirectoryMode=0700
+UMask=0077
+ExecStart=/home/ec2-user/cryptoapp/.market-data-venv/bin/python -B -m market_data collect
+Restart=on-failure
+RestartPreventExitStatus=2
+RestartSec=20
+TimeoutStopSec=40
+MemoryHigh=80M
+MemoryMax=128M
+CPUQuota=30%
+TasksMax=16
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=true
+PrivateDevices=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+[Install]
+WantedBy=multi-user.target

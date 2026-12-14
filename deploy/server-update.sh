@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # Runs ON THE SERVER. Updates ~/cryptoapp to the latest `main` from GitHub and restarts the chart service.
-# The checkout is shallow (latest commit only), partial (no unneeded file contents) and sparse (web/ and
+# The checkout is shallow (latest commit only), partial (no unneeded file contents) and sparse (web/, market_data/ and
 # deploy/ only), so the server never downloads the whole repo or its history, however large it gets.
 #   First-time setup and every later deploy:  bash ~/cryptoapp/deploy/server-update.sh
 #   (or from a dev machine:                   ./deploy/deploy.ps1)
 set -euo pipefail
-REPO="git@github.com:YadavKapil/CryptoApp.git"   # pulled with the server's read-only deploy key
+REPO="git@github.com:CryptoAppStart/CryptoApp.git"   # pulled with the server's read-only deploy key
 BRANCH="main"
 DIR="$HOME/cryptoapp"
-PATHS=(web deploy)                                 # the only folders the server needs
+PATHS=(web deploy market_data)  # Collector packaging only. Never activate it here.
 
 if [ ! -d "$DIR/.git" ]; then
   echo "First-time clone into $DIR (shallow, sparse) ..."

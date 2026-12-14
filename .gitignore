@@ -31,3 +31,9 @@ charts/output/
 
 # Local link for Claude Code -> .agents/skills (real skills live in .agents/skills)
 .claude/skills
+
+# Independent market-data runtime
+.market-data-venv/
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
