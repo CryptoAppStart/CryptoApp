@@ -1,47 +1,36 @@
 # Long Only Algo Trading
 
-Long Only Algo Trading runs one independent INR paper portfolio on the existing CryptoApp Lightsail instance. The server scans Delta Exchange India futures over public market-data APIs. The browser displays persisted state and sends authenticated control requests. The Live Chart remains on the existing terminal URL and uses its existing feed and timeframes.
+The optional Long Only backend implements an INR paper portfolio using public Delta
+Exchange India futures data. The portfolio, market scanner and backtesting code are
+preserved for independent review. No strategy or worker starts from the chart or
+Market Data Engine packages.
 
-## Run locally
+## Disabled by default
 
-Use Python 3.9 or newer with SQLite JSON functions. From the repository root:
+The static dashboard uses port 8050. Its checkout excludes both `long_only/` and
+`web/long-only/`. Only the optional Long Only HTTP handler adds the portfolio link
+to the chart page. It loads the same chart assets and keeps their original feed.
 
-```sh
-python3 -m venv .venv
-.venv/bin/python -m pip install -r long_only/requirements.txt
-.venv/bin/python -m unittest discover -s tests -v
-.venv/bin/python -m long_only.server --port 8050
-```
+The server entry point refuses startup before creating a database or threads unless
+`CRYPTOAPP_LONG_ONLY_ENABLED` is explicitly set to `yes`. This switch is independent
+of the collector permission flag. Starting the backend can resume a persisted session
+and collect data even when no new position is opened. Keep it disabled for Phase 1.
 
-Open `http://127.0.0.1:8050/long-only/` or select **Long Only Algo Trading** in the terminal navigation. The local database defaults to `data/long-only.sqlite3`. The page opens as a viewer unless the server receives a configured operator identity.
+The uninstalled `cryptoapp-long-only.service.example` documents the separate runtime
+on loopback port 8051. No deployment script installs it. It requires its own environment,
+virtual environment, state directory, authorized origin and operator allowlist.
+Authenticated controls rely on a trusted Tailscale Serve proxy supplying identity headers.
+This example does not configure that proxy.
 
-## Lightsail installation and health
+## Offline regression tests
 
-The deployment uses the existing `cryptoapp-chart` systemd unit and Tailscale Serve listener on loopback port 8050. The same process serves the chart, the Long Only API and the background worker. The service starts at boot, restarts after a process failure and uses a watchdog tied to the committed worker heartbeat. A filesystem lock excludes a second worker on the same Lightsail database. The historical research thread uses an isolated simulation database.
-
-Set the authorized Tailscale logins in the optional systemd environment file `/etc/cryptoapp-long-only.env` on Lightsail. Use the exact login shown in the Tailscale admin console.
-
-```ini
-CRYPTOAPP_LONG_ONLY_OPERATORS=operator@example.com,second-operator@example.com
-```
-
-Controls are disabled for viewers and for devices without a Tailscale user identity. The API accepts mutations over the configured same-origin Tailscale address, with an allowlisted `Tailscale-User-Login` added by Serve. Keep the port bound to loopback. The default origin is `https://cryptoapp.tailf6ef97.ts.net`. Set `CRYPTOAPP_LONG_ONLY_ORIGIN` only if the deployment uses a different origin.
-
-The repository deployment uses `deploy/deploy.ps1` and `deploy/server-update.sh` to load GitHub `main`, install the pinned WebSocket client in the server virtual environment and restart the unit. The deployment uses the existing instance, tailnet route and instance disk. It can install the OS's Python packaging tools if needed. Under the repository's release workflow the main push and the deployment have separate approvals.
-
-Verify on Lightsail with the existing `cryptoapp` SSH alias.
-
-```sh
-ssh cryptoapp 'systemctl is-enabled cryptoapp-chart && systemctl is-active cryptoapp-chart'
-ssh cryptoapp 'curl -fsS http://127.0.0.1:8050/api/long-only/health'
-ssh cryptoapp 'journalctl -u cryptoapp-chart -n 50 --no-pager'
-```
-
-Open the Long Only section from a Tailscale device and choose **Start Strategy**. The worker connects and warms market data before the first start. Record the current session ID, heartbeat and last processed candle. Close the browser and switch the test computer offline for at least two 3-minute intervals. From another tailnet device, or after reconnecting, verify the session ID is unchanged and the heartbeat and processed candle advanced. Compare the systemd journal or a new dashboard snapshot as needed. A host restart test should also confirm that the session ID and positions survive and that the WebSocket reconnects automatically. [Long Only Algo Trading](https://cryptoapp.tailf6ef97.ts.net/long-only/)
+Use Python 3.9+ with SQLite JSON support and `long_only/requirements.txt`. Run
+`python -m unittest discover -s tests -p 'test_long_only.py'` from the repository root.
+These tests use fixtures, temporary databases and a loopback HTTP handler.
 
 ## Database and recovery
 
-Systemd creates `/var/lib/cryptoapp-long-only` with owner-only permissions. The portfolio database lives at `/var/lib/cryptoapp-long-only/portfolio.sqlite3` on the existing instance disk, outside the Git checkout. SQLite uses write-ahead logging and full synchronous commits. The additive version 1 schema creates isolated tables for settings, sessions, positions, trades, funding, funding adjustments, equity, markets, candles, scanner checkpoints, signals, commands and reports. Use an online SQLite backup or a coordinated disk backup to capture database contents consistently.
+The example unit specifies `/var/lib/cryptoapp-long-only` with owner-only permissions. The example portfolio database path is `/var/lib/cryptoapp-long-only/portfolio.sqlite3` on the existing instance disk, outside the Git checkout. SQLite uses write-ahead logging and full synchronous commits. The additive version 1 schema creates isolated tables for settings, sessions, positions, trades, funding, funding adjustments, equity, markets, candles, scanner checkpoints, signals, commands and reports. Use an online SQLite backup or a coordinated disk backup to capture database contents consistently.
 
 Pause and Stop prevent entries and preserve open-position stop monitoring. Restart invalidates pending signals, pauses entries, waits for valid executable quotes, then atomically closes positions, archives the session and opens a fresh running paper session. Funding events remain in their original trade and session. Archived P&L stays provisional while observations are missing. Delayed current-session funding recomputes the closed-trade ledger in its original deterministic order and affects future sizing. Open positions keep their original size and allocation.
 

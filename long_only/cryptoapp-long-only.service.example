@@ -1,0 +1,25 @@
+[Unit]
+Description=CryptoApp optional Long Only paper trading worker
+ConditionPathExists=/etc/cryptoapp-long-only.env
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=notify
+NotifyAccess=main
+User=ec2-user
+WorkingDirectory=/home/ec2-user/cryptoapp
+EnvironmentFile=/etc/cryptoapp-long-only.env
+Environment=CRYPTOAPP_LONG_ONLY_DB=/var/lib/cryptoapp-long-only/portfolio.sqlite3
+StateDirectory=cryptoapp-long-only
+StateDirectoryMode=0700
+UMask=0077
+ExecStart=/home/ec2-user/cryptoapp/.venv/bin/python -m long_only.server --port 8051
+Restart=always
+RestartSec=5
+WatchdogSec=45
+TimeoutStopSec=20
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+MemoryMax=500M

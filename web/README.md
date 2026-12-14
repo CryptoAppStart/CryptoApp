@@ -34,4 +34,4 @@ Deploy it to the server (systemd `cryptoapp-chart`, served privately on the tail
 ./deploy/deploy.ps1
 ```
 
-For the server-backed terminal section, see [Long Only Algo Trading](../long_only/README.md).
+The static deployment excludes [Long Only Algo Trading](../long_only/README.md). Its optional backend adds navigation only when separately enabled.

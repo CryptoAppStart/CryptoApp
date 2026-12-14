@@ -364,6 +364,9 @@ def main():
     parser.add_argument("--database", default=os.environ.get("CRYPTOAPP_LONG_ONLY_DB", "data/long-only.sqlite3"))
     parser.add_argument("--web", default="web")
     options = parser.parse_args()
+    # Startup can restore an existing running session and begin data collection.
+    if os.environ.get("CRYPTOAPP_LONG_ONLY_ENABLED") != "yes":
+        parser.error("Long Only is disabled by default")
     handler = logging.StreamHandler()
     handler.setFormatter(LogFormat())
     logging.basicConfig(level=logging.INFO, handlers=[handler])

@@ -72,6 +72,11 @@ class Store:
         if path != ":memory:":
             Path(path).parent.mkdir(parents=True, exist_ok=True)
         self.db = sqlite3.connect(path, timeout=10, isolation_level=None)
+        # Both applications used user_version=1. Check identity before any schema writes.
+        columns = tuple(row[1] for row in self.db.execute("PRAGMA table_info(candles)"))
+        if columns and columns != ('symbol', 'time', 'open', 'high', 'low', 'close', 'volume'):
+            self.db.close()
+            raise RuntimeError("incompatible candle database")
         self.db.row_factory = sqlite3.Row
         self.db.execute("PRAGMA foreign_keys=ON")
         self.db.execute("PRAGMA busy_timeout=10000")
