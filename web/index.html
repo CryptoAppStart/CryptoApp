@@ -7,10 +7,10 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="BTC Live">
+<meta name="apple-mobile-web-app-title" content="CryptoApp Live Charts">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23f7931a'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='white' font-family='Arial' font-weight='bold'%3E%E2%82%BF%3C/text%3E%3C/svg%3E">
-<title>BTC Live · CryptoApp</title>
+<title>CryptoApp Live Charts · CryptoApp</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
@@ -18,24 +18,59 @@
 </head>
 <body>
 <main class="app">
-  <nav class="terminal-nav" aria-label="Terminal sections">
-    <a href="/" aria-current="page">Live Chart</a>
-    <a href="/long-only/">Long Only Algo Trading</a>
-  </nav>
+  <section class="card selector" aria-label="Instrument selector">
+    <label>Category<select id="category"></select></label>
+    <label>Search contracts<input id="instrumentSearch" type="search" placeholder="Name or symbol"></label>
+    <div id="optionFilters" hidden>
+      <label>Underlying<select id="underlying"></select></label>
+      <label>Expiry (UTC)<select id="expiry"></select></label>
+      <label>Strike<select id="strike"></select></label>
+      <label>Type<select id="side"></select></label>
+      <label>Min premium<input type="number" min="0" step="any" id="premiumMin"></label>
+      <label>Max premium<input type="number" min="0" step="any" id="premiumMax"></label>
+    </div>
+    <div class="contract-list" id="contracts" aria-label="Matching instruments"></div>
+    <div class="selector-footer"><span id="catalogueStatus" role="status">Loading Delta Exchange instruments…</span><button id="moreContracts" hidden>Show more</button></div>
+  </section>
   <header class="top">
     <div class="sym">
-      <div class="coin">₿</div>
+
       <div>
-        <div class="sym-name"><span id="symName">BTCUSD</span></div>
+        <div class="sym-name"><span id="symName">Select an instrument</span></div>
         <div class="conn"><span class="dot" id="dot"></span><span id="connText">Connecting…</span></div>
       </div>
     </div>
-    <div class="tf" id="tf" role="tablist" aria-label="Timeframe">
-      <button data-res="1m">1m</button><button data-res="5m" class="on">5m</button><button data-res="15m">15m</button><button data-res="1h">1h</button>
+    <div class="chart-tools">
+      <label>Chart type
+        <select id="chartType">
+          <option value="candle">Candlestick</option><option value="renko">Renko</option>
+          <option value="line">Line</option><option value="heikin">Heikin-Ashi</option>
+          <option value="pnf">Point &amp; Figure</option>
+        </select>
+      </label>
+      <button id="chartSettings" type="button">Chart settings</button>
+      <button id="fitChart" type="button">Auto-fit</button>
+    </div>
+    <div class="tf" id="tf" role="group" aria-label="Timeframe">
+      <button data-res="1m">1m</button>
+      <button data-res="3m">3m</button>
+      <button data-res="5m">5m</button>
+      <button data-res="10m">10m</button>
+      <button data-res="15m">15m</button>
+      <button data-res="30m">30m</button>
+      <button data-res="1h">1h</button>
+      <button data-res="75m">75m</button>
+      <button data-res="2h">2h</button>
+      <button data-res="4h">4h</button>
+      <button data-res="6h">6h</button>
+      <button data-res="1d">1d</button>
+      <button data-res="1w">1w</button>
+      <button data-res="1M">1mo</button>
     </div>
   </header>
 
   <section class="hero">
+    <div id="priceSource" class="muted small"></div>
     <div class="price-row">
       <div class="price mono" id="price">—</div>
       <div class="chg" id="chg"><span id="chgAbs">—</span><span id="chgPct"></span></div>    </div>
@@ -46,15 +81,32 @@
       <span class="lg-time" id="lgTime"></span>
       <span>O <b id="lgO">—</b></span><span>H <b id="lgH">—</b></span><span>L <b id="lgL">—</b></span><span>C <b id="lgC">—</b></span>
       <span class="lg-vol">V <b id="lgV">—</b></span>
-    </div>    <div id="chart"></div>
+    </div>
+    <div id="gridSummary" class="legend mono" hidden></div>
+    <div id="chart"></div>
+    <div id="gridPane" hidden>
+      <canvas id="gridChart" tabindex="0" role="img" aria-label="Price grid chart. Use arrow keys to pan and Home to auto-fit."></canvas>
+      <output id="gridTooltip" hidden></output>
+    </div>
   </section>
 
   <footer class="foot muted small">
-    <span id="foot">Last 6h of 5m candles · live over WebSocket</span>
+    <span id="foot" role="status"></span><button id="older" disabled>Load older candles</button>
     <span>Charts by <a href="https://www.tradingview.com/" target="_blank" rel="noopener">TradingView</a> Lightweight Charts™ · Data: Delta Exchange (public API)</span>
   </footer>
 </main>
+<dialog id="chartDialog" aria-labelledby="settingsTitle">
+  <form id="chartForm">
+    <h2 id="settingsTitle">Chart settings</h2>
+    <div id="chartFields"></div>
+    <div class="dialog-actions">
+      <button id="resetSettings" type="button">Reset</button>
+      <button id="cancelSettings" type="button">Cancel</button>
+      <button type="submit">Apply</button>
+    </div>
+  </form>
+</dialog>
 <script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
-<script src="app.js"></script>
+<script type="module" src="app.js"></script>
 </body>
 </html>

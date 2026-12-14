@@ -100,6 +100,26 @@ class Handler(SimpleHTTPRequestHandler):
         self.send_error(HTTPStatus.NOT_FOUND)
         return None
 
+    def send_head(self):
+        # Only this optional backend serves a terminal with portfolio navigation.
+        if urlsplit(self.path).path not in ("/", "/index.html"):
+            return super().send_head()
+        root = Path(self.directory)
+        try:
+            chart = (root / "index.html").read_bytes()
+            nav = (root / "long-only" / "chart-nav.html").read_bytes()
+        except FileNotFoundError:
+            return super().send_head()
+        chart = chart.replace(b"</head>", b'<link rel="stylesheet" href="/long-only/terminal-nav.css">\n</head>', 1)
+        marker = b'<main class="app">'
+        chart = chart.replace(marker, marker + b"\n" + nav, 1)
+        self.send_response(HTTPStatus.OK)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(chart)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        return io.BytesIO(chart)
+
     def do_GET(self):
         if urlsplit(self.path).path.startswith(API):
             self.dispatch(self.get_api)
