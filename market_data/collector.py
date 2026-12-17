@@ -11,6 +11,7 @@ from threading import Event, Lock, Thread
 from websockets.exceptions import InvalidStatus
 
 from .delta import Delta, RateLimited, stream
+from .operations import RSS_WARN, check_space, notify, resources
 from .store import FIVE_WINDOW, boundary, ceil_to
 
 LOG = logging.getLogger(__name__)
@@ -129,6 +130,8 @@ class Collector:
         self.catalog_at = self.catalog_ok = self.sweep_at = self.report_at = 0
         self.blocked_until = self.last_cleanup = self.disconnects = 0
         self.delay = 2
+        self.logged_health = None
+        self.log_at = 0
 
     def schedule(self, now, end):
         if now >= self.catalog_at:
@@ -174,6 +177,7 @@ class Collector:
             log("sparse_history", symbol=symbol, start=left, end=right, rows=len(bars))
 
     def tick(self, now):
+        check_space(self.store.path)
         end = boundary(now)
         if self.last_cleanup != end:
             self.removed += self.store.prune(end)
@@ -211,15 +215,18 @@ class Collector:
         end = boundary(now)
         ws = self.feed.metrics(now)
         stats = {s: self.store.stats(s, launch, end) for s, launch in self.markets.items()}
+        usage = resources(self.store.db, self.store.path)
         healthy = (
-            len(stats) == len(self.requested)
+            not usage["wal_warning"]
+            and usage["rss_bytes"] < RSS_WARN
+            and len(stats) == len(self.requested)
             and ws["connected"]
             and all(-5 <= ws["age_s"].get(s, 999) < 90 for s in stats)
-            and now - self.catalog_ok < 1800
+            and 0 <= now - self.catalog_ok < 1800
             and self.blocked_until <= now
-            and now - self.last_rest < 120
+            and 0 <= now - self.last_rest < 120
             and all(
-                not (m["missing"] or m["pending"]) and m["lag_s"] is not None
+                not (m["missing"] or m["pending"]) and m["lag_s"] == 0
                 for market in stats.values()
                 for m in market.values()
             )
@@ -227,6 +234,7 @@ class Collector:
         state = {
             "status": "stopped" if stopped else "ok" if healthy else "degraded",
             "heartbeat": int(now),
+            "resources": usage,
             "ws": ws,
             "markets": stats,
             "inactive": sorted(set(self.requested) - set(stats)),
@@ -239,13 +247,23 @@ class Collector:
             "catalog_at": self.catalog_ok,
         }
         self.store.heartbeat(state)
-        log("health", **state)
+        # SQLite stays current every 30s. Journal only transitions and five-minute summaries.
+        signature = (state["status"], usage["wal_warning"], ws["connected"])
+        if signature != self.logged_health or now >= self.log_at:
+            log("health", **state)
+            self.logged_health, self.log_at = signature, now + 300
 
     def run(self, stop):
+        next_ping = 0
         try:
+            notify("READY=1")
             while not stop.is_set():
                 self.tick(int(time.time()))
+                if time.monotonic() >= next_ping:
+                    notify("WATCHDOG=1")
+                    next_ping = time.monotonic() + 15
                 stop.wait(0.4 if self.sweep else 1)
         finally:
             self.feed.close()
-            self.report(int(time.time()), stopped=True)
+        # Do not write another heartbeat after a storage failure.
+        self.report(int(time.time()), stopped=True)

@@ -28,10 +28,6 @@ python -m http.server 8060 --directory web
 
 Then open http://127.0.0.1:8060.
 
-Deploy it to the server (systemd `cryptoapp-chart`, served privately on the tailnet by `tailscale serve`). The server deploys **GitHub `main`** with a shallow, sparse git pull, so get your change onto `main` first:
-
-```powershell
-./deploy/deploy.ps1
-```
-
-The static deployment excludes [Long Only Algo Trading](../long_only/README.md). Its optional backend adds navigation only when separately enabled.
+The static server runs only reviewed GitHub main releases. See the repository's
+[release procedure](../docs/PHASE_1C.md) for exact revision checks and rollback.
+The static package excludes the optional Long Only interface and backend.

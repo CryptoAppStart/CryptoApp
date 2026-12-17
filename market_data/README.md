@@ -7,7 +7,7 @@ are part of this phase.
 
 ## Collection is disabled by default
 
-[Delta India Terms of Use](https://www.delta.exchange/terms-of-use), checked 14 December
+[Delta India Terms of Use](https://www.delta.exchange/terms-of-use), checked again 17 December
 2026, extend content restrictions to API data, restrict automated gathering and derivative
 works, and require prior written consent for non-personal, public or commercial use. No grant
 covering this collector was verified. Establish permission covering continuous retrieval,
@@ -83,15 +83,16 @@ not guarantee physical erasure of SQLite free pages, WAL contents or external sn
 From a process with local access under the service account, use a short-lived connection.
 
 ```python
-from contextlib import closing
 from market_data import Reader
 
 def hourly(symbol, start, end):
-    with closing(Reader("/var/lib/cryptoapp-market-data/candles.sqlite3")) as reader:
+    with Reader("/var/lib/cryptoapp-market-data/candles.sqlite3") as reader:
         return reader.read(symbol, 3600, start, end, limit=200)
 ```
 
-The reader uses SQLite mode=ro and query_only. Results are ascending, wholly inside
+The reader uses SQLite mode=ro, autocommit and query_only. Each read closes its cursor even
+on an early page exit. Keep calls short and close the reader before doing network I/O.
+Do not hold explicit transactions between requests. Results are ascending, wholly inside
 [start, end), with a maximum page of 2,000. Continue at the last returned start plus the
 requested interval. Setting confirmed_only=False explicitly allows closed WS observations
 pending reconciliation. Periods must be whole minutes up to seven days. Multiples of 5m
@@ -103,8 +104,9 @@ Neither feeds candle storage. No MCP session or live OI/GEX integration is requi
 
 ## Operations and verification
 
-The collector publishes structured JSON to the journal and an SQLite health snapshot
-every 30 seconds. The read-only command `python -m market_data health` prints the
+SQLite health updates every 30 seconds. Journal health events report transitions and
+five-minute summaries. The unit rate-limits the journal to 30 messages per minute
+(subject to systemd’s free-space multiplier). Journal retention still follows host policy. The read-only command `python -m market_data health` prints the
 snapshot, returning zero only for ok. A stale heartbeat after 90 seconds overrides cached
 health. Review per-symbol age, missing and pending counts, lag in seconds, inactive
 symbols, REST errors, catalog time, repair queue, disconnects and dropped rollovers.
@@ -120,11 +122,22 @@ The Long Only example unit stays outside the deployment package. The collector h
 dependency on that unit or its environment. The two writers reject each other's candle
 schema even though both databases use schema version 1.
 
-The optional prepare-market-data.sh handles
-older sparse selections and installs the pinned public WebSocket dependency in an isolated
-virtual environment. It requires Python 3.9+, venv, pip, Git, and SQLite 3.24+.
-The chart updater does not install or start the collector. Activation and any server changes
-are separate operator decisions under the repository release process.
+The collector uses its own non-login account with read-only code under
+/opt/cryptoapp/market-data/current and private, owner-only state outside the checkout.
+The optional prepare-market-data.sh uses a throwaway venv to prepare a hash-pinned
+pure Python WebSocket dependency. A separate install-market-data.sh verifies a reviewed
+build digest before switching the release. Neither script starts the service. The chart
+updater does not install it. See docs/PHASE_1C.md in the source repository for the
+release, approval, monitoring, validation and rollback procedure.
+
+Health includes RSS, peak RSS, process CPU time, free bytes, database and WAL sizes and
+pending checkpoint frames. A WAL over 2 MiB or RSS at 64 MiB degrades health. At less than
+512 MiB free, 32 MiB WAL or 128 MiB combined database, WAL and SHM, the collector fails
+closed before the next tick. No erasure is attempted. Thresholds are sampled, not quotas.
+Start-up quick_check failure and storage limits exit 78. For these stops inspect the
+journal immediately because the last durable heartbeat may still be visible. An unexpected
+process failure or a 120-second writer stall triggers bounded systemd recovery. A degraded
+upstream feed uses the existing backoff and repair schedule, without restarting the process.
 
 Development validation uses synthetic fixtures only, with the dependency installed in a
 development virtual environment. Run the engine suite from the repository root.

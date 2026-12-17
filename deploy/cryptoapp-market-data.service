@@ -3,31 +3,46 @@ Description=CryptoApp Delta India public OHLCV collector
 After=network-online.target
 Wants=network-online.target
 ConditionPathExists=/etc/cryptoapp-market-data.env
-StartLimitIntervalSec=300
+StartLimitIntervalSec=600
 StartLimitBurst=4
 
 [Service]
-Type=simple
-User=ec2-user
-WorkingDirectory=/home/ec2-user/cryptoapp
+Type=notify
+NotifyAccess=main
+User=cryptoapp-market-data
+Group=cryptoapp-market-data
+WorkingDirectory=/opt/cryptoapp/market-data/current
 EnvironmentFile=/etc/cryptoapp-market-data.env
 StateDirectory=cryptoapp-market-data
 StateDirectoryMode=0700
 UMask=0077
-ExecStart=/home/ec2-user/cryptoapp/.market-data-venv/bin/python -B -m market_data collect
-Restart=on-failure
-RestartPreventExitStatus=2
-RestartSec=20
+Environment=PYTHONPATH=/opt/cryptoapp/market-data/current/vendor
+ExecStart=/usr/bin/python3 -B -s -m market_data collect
+WatchdogSec=120
+TimeoutStartSec=60
 TimeoutStopSec=40
+Restart=on-failure
+RestartPreventExitStatus=2 78
+RestartSec=20
 MemoryHigh=80M
 MemoryMax=128M
 CPUQuota=30%
 TasksMax=16
+MemoryAccounting=true
+CPUAccounting=true
+LimitCORE=0
+LogRateLimitIntervalSec=60
+LogRateLimitBurst=30
 NoNewPrivileges=true
 ProtectSystem=strict
-ProtectHome=read-only
+ProtectHome=true
 PrivateTmp=true
 PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+CapabilityBoundingSet=
 RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
 
 [Install]

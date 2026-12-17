@@ -4,6 +4,7 @@ import json
 import math
 import sqlite3
 from collections.abc import Iterable
+from contextlib import closing
 from dataclasses import astuple, dataclass
 from itertools import groupby
 from pathlib import Path
@@ -99,11 +100,17 @@ WHERE (excluded.confirmed=1 OR (candles.step=300 AND candles.confirmed=0)) AND
 
 class Reader:
     def __init__(self, path):
-        self.db = sqlite3.connect(Path(path).resolve().as_uri() + "?mode=ro", uri=True, timeout=3)
+        self.db = sqlite3.connect(Path(path).resolve().as_uri() + "?mode=ro", uri=True, timeout=3, isolation_level=None)
         self.db.execute("PRAGMA query_only=ON")
 
     def close(self):
         self.db.close()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        self.close()
 
     def read(self, symbol, seconds, start, end, limit=1000, *, confirmed_only=True):
         """First limit bars wholly inside [start,end), in ascending order."""
@@ -118,17 +125,19 @@ class Reader:
             raise ValueError("invalid interval or page size")
         step = 300 if seconds % 300 == 0 else 60
         sql = READ_BARS + (" AND confirmed=1" if confirmed_only else "") + " ORDER BY t"
-        cursor = self.db.execute(sql, (symbol, step, start, end))
-        result = []
-        for bar in aggregate((Candle(*row) for row in cursor), step, seconds):
-            if bar.time + seconds <= end:
-                result.append(bar)
-                if len(result) == limit:
-                    break
+        # Finalize the statement even on early page exits and decoding errors.
+        with closing(self.db.execute(sql, (symbol, step, start, end))) as cursor:
+            result = []
+            for bar in aggregate((Candle(*row) for row in cursor), step, seconds):
+                if bar.time + seconds <= end:
+                    result.append(bar)
+                    if len(result) == limit:
+                        break
         return result
 
     def health(self, now):
-        row = self.db.execute("SELECT snapshot FROM health").fetchone()
+        with closing(self.db.execute("SELECT snapshot FROM health")) as cursor:
+            row = cursor.fetchone()
         state = json.loads(row[0]) if row else {}
         if not 0 <= now - state.get("heartbeat", -1000) <= 90:
             state["status"] = "stale"
@@ -137,6 +146,7 @@ class Reader:
 
 class Store:
     def __init__(self, path):
+        self.path = Path(path)
         self.db = sqlite3.connect(path, timeout=5)
         # Both applications used user_version=1. Check identity before any schema writes.
         columns = tuple(row[1] for row in self.db.execute("PRAGMA table_info(candles)"))
