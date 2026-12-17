@@ -28,8 +28,7 @@ python -m http.server 8060 --directory web
 
 Then open http://127.0.0.1:8060.
 
-Deploy it to the server (systemd `cryptoapp-chart`, served privately on the tailnet by `tailscale serve`). The server deploys **GitHub `main`** with a shallow, sparse git pull, so get your change onto `main` first:
-
-```powershell
-./deploy/deploy.ps1
-```
+The static server runs only reviewed GitHub main releases. See the repository's
+[release procedure](../docs/PHASE_1C.md) for exact revision checks and rollback.
+The nine chart assets run independently. The browser reads Delta India directly.
+The collector, its private database and its configuration stay outside the web root.
